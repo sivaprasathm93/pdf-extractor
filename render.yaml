@@ -2,8 +2,16 @@ services:
   - type: web
     name: pdf-extractor-api
     runtime: python
-    buildCommand: pip install -r requirements.txt
+    buildCommand: pip install -r backend/requirements.txt
     startCommand: gunicorn --chdir backend app:app --bind 0.0.0.0:$PORT --workers 2 --timeout 120
     envVars:
       - key: PYTHON_VERSION
         value: 3.12.0
+      # Comma-separated list of allowed frontend origins (set in dashboard).
+      # Unset = CORS allows all origins (dev fallback).
+      - key: ALLOWED_ORIGINS
+        sync: false
+      # Bearer token protecting /api/analytics/events (visitor IPs).
+      # Unset = endpoint disabled.
+      - key: ANALYTICS_TOKEN
+        sync: false

@@ -1,24 +1,117 @@
 import os
 import io
 import re
+import hmac
+import time
+import uuid
 import tempfile
-from flask import Flask, request, jsonify, send_file
+from flask import Flask, request, jsonify, send_file, abort
 from flask_cors import CORS
 import fitz  # PyMuPDF
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, Border, Side, PatternFill
-from analytics import track_event, get_stats, get_recent_events
+from analytics import EVENT_TYPES, track_event, get_stats, get_recent_events
 
 app = Flask(__name__)
-CORS(app)
-app.config['MAX_CONTENT_LENGTH'] = 50 * 1024 * 1024  # 50MB max upload
+# Restrict CORS via ALLOWED_ORIGINS (comma-separated). Unset = allow all (dev).
+_origins = os.environ.get("ALLOWED_ORIGINS", "").strip()
+CORS(app, origins=[o.strip() for o in _origins.split(",")] if _origins else "*")
+MAX_UPLOAD_MB = 50
+app.config['MAX_CONTENT_LENGTH'] = MAX_UPLOAD_MB * 1024 * 1024
 
-UPLOAD_FOLDER = tempfile.mkdtemp()
+# /api/debug returns raw PDF text, so it stays off unless explicitly enabled.
+DEBUG_ENDPOINT_ENABLED = os.environ.get("ENABLE_DEBUG_ENDPOINT", "").lower() in ("1", "true", "yes")
+
+# A fixed path, not mkdtemp(): under gunicorn each worker imports this module
+# separately, and per-worker temp dirs would make /api/preview/<id> miss whenever
+# the GET lands on a different worker than the upload. Per-upload UUID names keep
+# a shared directory safe.
+UPLOAD_FOLDER = os.path.join(tempfile.gettempdir(), "pdf-extractor-uploads")
+os.makedirs(UPLOAD_FOLDER, exist_ok=True)
+
+# Uploaded/decrypted PDFs are kept only long enough to serve the preview.
+UPLOAD_TTL_SECONDS = 30 * 60
+
+FILE_ID_PATTERN = re.compile(r'[0-9a-f]{32}')
+
+
+def new_file_id():
+    """Random per-upload id so concurrent users never share or overwrite files."""
+    return uuid.uuid4().hex
+
+
+def upload_path(file_id, suffix=""):
+    return os.path.join(UPLOAD_FOLDER, f"{file_id}{suffix}.pdf")
+
+
+def cleanup_old_uploads():
+    """Delete uploaded PDFs older than the TTL."""
+    cutoff = time.time() - UPLOAD_TTL_SECONDS
+    try:
+        for name in os.listdir(UPLOAD_FOLDER):
+            path = os.path.join(UPLOAD_FOLDER, name)
+            if os.path.isfile(path) and os.path.getmtime(path) < cutoff:
+                os.remove(path)
+    except OSError:
+        pass
 
 
 class PasswordRequiredError(Exception):
     """Raised when a PDF requires a password to open."""
     pass
+
+
+class UploadError(Exception):
+    """A client-side problem with an upload; carries the message to return."""
+
+    def __init__(self, message, status=400):
+        super().__init__(message)
+        self.status = status
+
+
+def save_upload():
+    """Validate and store the request's uploaded PDF.
+
+    Returns (file_id, filepath, filename, password). Raises UploadError for a
+    missing or non-PDF upload so every upload route rejects the same way.
+    """
+    file = request.files.get("file")
+    if file is None:
+        raise UploadError("No file provided")
+
+    filename = file.filename or ""
+    if not filename.lower().endswith(".pdf"):
+        raise UploadError("Only PDF files are allowed")
+
+    cleanup_old_uploads()
+    file_id = new_file_id()
+    filepath = upload_path(file_id)
+    file.save(filepath)
+
+    password = request.form.get("password", "").strip() or None
+    return file_id, filepath, filename, password
+
+
+def save_decrypted_copy(filepath, file_id, password):
+    """Write a password-free copy of an encrypted PDF so a browser can render it.
+
+    Browsers cannot display a PDF they have no password for, so the preview is
+    served from this copy. Returns True if one was written. Raises
+    PasswordRequiredError if the file is locked and no password was given, and
+    ValueError if the password is wrong.
+    """
+    doc = fitz.open(filepath)
+    try:
+        if not doc.is_encrypted:
+            return False
+        if not password:
+            raise PasswordRequiredError("PDF is password-protected")
+        if not doc.authenticate(password):
+            raise ValueError("Incorrect PDF password")
+        doc.save(upload_path(file_id, "_preview"))
+        return True
+    finally:
+        doc.close()
 
 
 # Kotak date format: "01 Jan, 2026"
@@ -29,73 +122,74 @@ DATE_PATTERN = re.compile(
 # DD-MM-YYYY and DD/MM/YYYY
 DATE_PATTERN_ALT = re.compile(r'(\d{2}[-/]\d{2}[-/]\d{2,4})')
 
-# Transaction type prefixes used to identify the start of a narration block
-TXN_PREFIXES = re.compile(
-    r'^(IMPS|UPI|NEFT|RTGS|POS|FT|ACH|ECS|ATM|CHQ|CLG|DD|IFT|MOB|NET|SI|NACH|BIL|EMI)',
-    re.IGNORECASE
-)
-
 
 def parse_bank_statement(pdf_path, password=None):
-    """Extract transaction table data from bank statement PDF using PyMuPDF."""
+    """Extract transaction table data from a bank statement PDF using PyMuPDF."""
     all_transactions = []
     doc = fitz.open(pdf_path)
+    try:
+        # Handle password-protected PDFs
+        if doc.is_encrypted:
+            if not password:
+                raise PasswordRequiredError("PDF is password-protected")
+            if not doc.authenticate(password):
+                raise ValueError("Incorrect PDF password")
 
-    # Handle password-protected PDFs
-    if doc.is_encrypted:
-        if not password:
-            doc.close()
-            raise PasswordRequiredError("PDF is password-protected")
-        if not doc.authenticate(password):
-            doc.close()
-            raise ValueError("Incorrect PDF password")
+        for page in doc:
+            all_transactions.extend(extract_from_page(page))
+    finally:
+        doc.close()
 
-    for page_num in range(len(doc)):
-        page = doc[page_num]
-        page_txns = []
+    return deduplicate(all_transactions)
 
-        # Try table extraction first (PyMuPDF built-in table finder)
-        try:
-            tabs = page.find_tables()
-            if tabs and tabs.tables:
-                for table in tabs.tables:
-                    rows = table.extract()
-                    header_idx = find_header_row(rows)
-                    if header_idx >= 0:
-                        col_map = map_columns(rows[header_idx])
-                        for row in rows[header_idx + 1:]:
-                            # Handle multi-line cells (HDFC format: all txns in one row)
-                            split_txns = split_multiline_row(row, col_map)
-                            if split_txns:
-                                page_txns.extend(split_txns)
-                            else:
-                                txn = parse_table_row(row, col_map)
-                                if txn:
-                                    page_txns.append(txn)
-        except Exception:
-            pass
 
-        # If table extraction found data, use it; otherwise try text-based
-        if page_txns:
-            all_transactions.extend(page_txns)
-        else:
-            # Fallback: text-based extraction
-            text = page.get_text("text")
-            if text:
-                text_txns = extract_from_text(text)
-                all_transactions.extend(text_txns)
+def extract_from_page(page):
+    """Parse one page, preferring real table structure over raw text."""
+    txns = []
 
-    doc.close()
+    # Try table extraction first (PyMuPDF's built-in table finder). Pages with
+    # no ruling lines or odd layouts can make it raise; the text fallback covers
+    # those, so failures here are not worth reporting.
+    try:
+        tabs = page.find_tables()
+        for table in (tabs.tables if tabs else []):
+            rows = table.extract()
+            header_idx = find_header_row(rows)
+            if header_idx < 0:
+                continue
+            col_map = map_columns(rows[header_idx])
+            for row in rows[header_idx + 1:]:
+                # Handle multi-line cells (HDFC format: all txns in one row)
+                split_txns = split_multiline_row(row, col_map)
+                if split_txns:
+                    txns.extend(split_txns)
+                else:
+                    txn = parse_table_row(row, col_map)
+                    if txn:
+                        txns.append(txn)
+    except Exception:
+        pass
 
-    # Deduplicate
+    if txns:
+        return txns
+
+    text = page.get_text("text")
+    return extract_from_text(text) if text else []
+
+
+def deduplicate(transactions):
+    """Drop repeated rows — statements often restate a transaction across pages.
+
+    Date plus the start of the narration plus the running balance is enough to
+    identify a row: two genuinely distinct transactions cannot share a balance.
+    """
     seen = set()
     unique = []
-    for txn in all_transactions:
+    for txn in transactions:
         key = (txn["date"], txn["details"][:30], txn["balance"])
         if key not in seen:
             seen.add(key)
             unique.append(txn)
-
     return unique
 
 
@@ -161,7 +255,7 @@ def split_multiline_row(row, col_map):
         balance_val = clean_amount(balance_lines[i])
         cheque_val = cheque_lines[i] if i < len(cheque_lines) else ""
 
-        if "OPENING BALANCE" in details_val.upper() or "CLOSING BALANCE" in details_val.upper():
+        if is_summary_row(details_val):
             continue
 
         transactions.append({
@@ -307,7 +401,7 @@ def parse_table_row(row, col_map):
         return None
 
     details = get_col_value(row, col_map.get("details"))
-    if "OPENING BALANCE" in details.upper() or "CLOSING BALANCE" in details.upper():
+    if is_summary_row(details):
         return None
 
     debit = clean_amount(get_col_value(row, col_map.get("debit")))
@@ -325,124 +419,158 @@ def parse_table_row(row, col_map):
 
 def extract_from_text(text):
     """Fallback text-based extraction for pages without clear table structure."""
+    if not has_statement_keywords(text):
+        return []
+
+    lines = text.split("\n")
     transactions = []
-    lines = text.split('\n')
-
-    full_text = text.upper()
-    if "DATE" not in full_text or ("DEBIT" not in full_text and "CREDIT" not in full_text and
-                                     "WITHDRAWAL" not in full_text and "DEPOSIT" not in full_text):
-        return transactions
-
     i = 0
     while i < len(lines):
-        line = lines[i].strip()
-        match = DATE_PATTERN.match(line)
+        stripped = lines[i].strip()
+        match = match_date(stripped)
         if not match:
-            match = DATE_PATTERN_ALT.match(line)
-
-        if match:
-            date_val = match.group(1)
-            rest = line[match.end():].strip()
-
-            details_parts = []
-            cheque = ""
-            nums = []
-
-            if rest:
-                parts = rest.split()
-                for part in parts:
-                    cleaned_part = part.replace(",", "").replace("+", "").replace("-", "").strip()
-                    try:
-                        float(cleaned_part)
-                        nums.append(part)
-                    except ValueError:
-                        details_parts.append(part)
-
-            j = i + 1
-            while j < len(lines):
-                next_line = lines[j].strip()
-                if not next_line:
-                    j += 1
-                    continue
-
-                if DATE_PATTERN.match(next_line) or DATE_PATTERN_ALT.match(next_line):
-                    break
-
-                if next_line.startswith("UPI-") or next_line.startswith("IMPS-") or re.match(r'^\d{12,}$', next_line):
-                    cheque = next_line
-                    j += 1
-                    continue
-
-                cleaned = next_line.replace(",", "").replace("+", "").replace("-", "").strip()
-                try:
-                    float(cleaned)
-                    nums.append(next_line.strip())
-                    j += 1
-                    continue
-                except ValueError:
-                    pass
-
-                if re.match(r'Page \d+ of \d+', next_line) or next_line in ["SUMMARY", "AP-Auto", "AP-Aut"]:
-                    break
-
-                details_parts.append(next_line)
-                j += 1
-
-            i = j
-
-            details = " ".join(details_parts)
-
-            if "OPENING BALANCE" in details.upper() or "CLOSING BALANCE" in details.upper():
-                continue
-            if "HOME BRANCH" in details.upper() or "SPENDZ" in details.upper():
-                continue
-            if not details and not nums:
-                continue
-            if details.startswith("-") and DATE_PATTERN.search(details):
-                continue
-
-            debit = ""
-            credit = ""
-            balance = ""
-
-            if len(nums) >= 1:
-                balance = clean_amount(nums[-1])
-            if len(nums) >= 2:
-                amount = nums[-2].strip()
-                if amount.startswith("-"):
-                    debit = clean_amount(amount)
-                elif amount.startswith("+"):
-                    credit = clean_amount(amount)
-                else:
-                    debit = clean_amount(amount)
-
-            if details or debit or credit:
-                transactions.append({
-                    "date": date_val,
-                    "details": details,
-                    "cheque": cheque,
-                    "debit": debit,
-                    "credit": credit,
-                    "balance": balance,
-                })
-        else:
             i += 1
+            continue
+
+        date_val = match.group(1)
+        block, i = read_text_block(lines, i, stripped[match.end():])
+        txn = block_to_transaction(date_val, block)
+        if txn:
+            transactions.append(txn)
 
     return transactions
 
 
+def has_statement_keywords(text):
+    """Cheap guard: only parse text that actually looks like a statement table."""
+    upper = text.upper()
+    return "DATE" in upper and any(
+        kw in upper for kw in ("DEBIT", "CREDIT", "WITHDRAWAL", "DEPOSIT")
+    )
+
+
+def read_text_block(lines, start, rest_of_date_line):
+    """Collect one transaction's lines, starting at the line holding its date.
+
+    `rest_of_date_line` is whatever followed the date on line `start`. Returns
+    ({details, cheque, nums}, index_of_next_unread_line); the block runs until
+    the next date line or a page-furniture marker.
+    """
+    details_parts = []
+    cheque = ""
+    nums = []
+
+    # Remainder of the date line: numbers are amounts, everything else narration.
+    for part in rest_of_date_line.split():
+        (nums if looks_like_amount(part) else details_parts).append(part)
+
+    i = start + 1
+    while i < len(lines):
+        line = lines[i].strip()
+        if not line:
+            i += 1
+            continue
+        if match_date(line):
+            break
+        if line.startswith(("UPI-", "IMPS-")) or re.fullmatch(r'\d{12,}', line):
+            cheque = line
+        elif looks_like_amount(line):
+            nums.append(line)
+        elif is_page_furniture(line):
+            break
+        else:
+            details_parts.append(line)
+        i += 1
+
+    return {"details": " ".join(details_parts), "cheque": cheque, "nums": nums}, i
+
+
+def block_to_transaction(date_val, block):
+    """Turn a collected text block into a transaction dict, or None to skip it.
+
+    Amount columns are positional in this layout: the last number on a row is
+    the running balance and the one before it is the transaction amount, whose
+    sign (or absence of one) decides debit vs credit.
+    """
+    details, nums = block["details"], block["nums"]
+
+    if is_summary_row(details) or is_noise_row(details):
+        return None
+    if not details and not nums:
+        return None
+    # A narration that is itself a dangling date fragment, not a transaction.
+    if details.startswith("-") and DATE_PATTERN.search(details):
+        return None
+
+    balance = clean_amount(nums[-1]) if nums else ""
+    debit = credit = ""
+    if len(nums) >= 2:
+        amount = nums[-2].strip()
+        if amount.startswith("+"):
+            credit = clean_amount(amount)
+        else:
+            debit = clean_amount(amount)
+
+    if not (details or debit or credit):
+        return None
+
+    return {
+        "date": date_val,
+        "details": details,
+        "cheque": block["cheque"],
+        "debit": debit,
+        "credit": credit,
+        "balance": balance,
+    }
+
+
+def match_date(line):
+    """Match a leading date in either supported format, or None."""
+    return DATE_PATTERN.match(line) or DATE_PATTERN_ALT.match(line)
+
+
+def looks_like_amount(text):
+    """True if the text is a number once separators and a leading sign are gone."""
+    try:
+        float(text.replace(",", "").replace("+", "").replace("-", "").strip())
+        return True
+    except ValueError:
+        return False
+
+
+def is_summary_row(details):
+    """Opening/closing balance rows are totals, not transactions."""
+    upper = details.upper()
+    return "OPENING BALANCE" in upper or "CLOSING BALANCE" in upper
+
+
+def is_noise_row(details):
+    """Branch/marketing lines that sit inside the transaction area."""
+    upper = details.upper()
+    return "HOME BRANCH" in upper or "SPENDZ" in upper
+
+
+def is_page_furniture(line):
+    """Page footers and section headings that end a transaction block."""
+    return bool(re.match(r'Page \d+ of \d+', line)) or line in ("SUMMARY", "AP-Auto", "AP-Aut")
+
+
 def clean_amount(val):
-    """Clean an amount string."""
+    """Strip a leading sign from an amount; debit/credit is tracked by column."""
     if not val:
         return ""
     val = val.strip()
-    if val.startswith("+") or val.startswith("-"):
+    if val[:1] in ("+", "-"):
         val = val[1:]
     return val
 
 
 def parse_float(val):
-    """Convert a string amount to float for Excel. Returns None if empty."""
+    """Convert a string amount to a float for Excel.
+
+    Empty becomes None (a blank cell); anything unparseable is passed through
+    unchanged so an odd value lands in the sheet as text rather than vanishing.
+    """
     if not val or not val.strip():
         return None
     try:
@@ -460,16 +588,36 @@ def get_col_value(row, idx):
 
 
 def is_date(text):
-    """Check if text looks like a date (supports multiple formats)."""
-    text = str(text).strip()
-    if DATE_PATTERN.match(text):
-        return True
-    if DATE_PATTERN_ALT.match(text):
-        return True
-    return False
+    """Check if text starts with a date in any supported format."""
+    return match_date(str(text).strip()) is not None
 
 
 # ─── API Routes ──────────────────────────────────────────────────────────────
+
+
+def preview_url_for(file_id):
+    return f"{request.host_url}api/preview/{file_id}"
+
+
+def password_prompt(message):
+    """The response shape the frontend watches for to open its password dialog.
+
+    Deliberately 200, not 4xx: needing a password is an expected step in the
+    flow, not a failed request.
+    """
+    return jsonify({"password_required": True, "error": message}), 200
+
+
+@app.errorhandler(UploadError)
+def handle_upload_error(err):
+    return jsonify({"error": str(err)}), err.status
+
+
+@app.errorhandler(413)
+def handle_too_large(_err):
+    """Flask aborts oversized uploads before the route runs; answer in JSON so
+    the frontend can show the real reason instead of a generic server error."""
+    return jsonify({"error": f"File is too large. The limit is {MAX_UPLOAD_MB} MB."}), 413
 
 
 @app.route("/health", methods=["GET"])
@@ -477,157 +625,115 @@ def health():
     """Keep-alive health check endpoint."""
     return jsonify({"status": "ok"}), 200
 
+
 @app.route("/api/debug", methods=["POST"])
 def debug_pdf():
-    """Debug endpoint: show raw table and text extraction for diagnosis."""
-    if "file" not in request.files:
-        return jsonify({"error": "No file provided"}), 400
+    """Show the raw tables and text PyMuPDF sees, for diagnosing a new bank.
 
-    file = request.files["file"]
-    password = request.form.get("password", "").strip() or None
+    Returns PDF contents verbatim, so it is disabled unless
+    ENABLE_DEBUG_ENDPOINT is set.
+    """
+    if not DEBUG_ENDPOINT_ENABLED:
+        return jsonify({"error": "Debug endpoint is disabled"}), 404
 
-    filepath = os.path.join(UPLOAD_FOLDER, "debug.pdf")
-    file.save(filepath)
-
-    doc = fitz.open(filepath)
-    if doc.is_encrypted:
-        if password:
-            doc.authenticate(password)
-        else:
-            doc.close()
-            return jsonify({"error": "PDF is encrypted, provide password"}), 400
-
-    result = {"pages": []}
-
-    for page_num in range(len(doc)):
-        page = doc[page_num]
-        page_data = {"page": page_num + 1, "tables": [], "text_lines": []}
-
+    file_id, filepath, _filename, password = save_upload()
+    try:
+        doc = fitz.open(filepath)
         try:
-            tabs = page.find_tables()
-            if tabs and tabs.tables:
-                for t_idx, table in enumerate(tabs.tables):
-                    rows = table.extract()
-                    page_data["tables"].append({
-                        "table_index": t_idx,
-                        "row_count": len(rows),
-                        "rows": [[str(cell) if cell else "" for cell in row] for row in rows[:30]],
-                    })
-        except Exception as e:
-            page_data["table_error"] = str(e)
+            if doc.is_encrypted and not doc.authenticate(password or ""):
+                return password_prompt("Provide the PDF password to debug this file.")
 
-        text = page.get_text("text")
-        if text:
-            page_data["text_lines"] = text.split("\n")[:80]
+            pages = []
+            for page_num, page in enumerate(doc, 1):
+                page_data = {"page": page_num, "tables": [], "text_lines": []}
+                try:
+                    tabs = page.find_tables()
+                    for t_idx, table in enumerate(tabs.tables if tabs else []):
+                        rows = table.extract()
+                        page_data["tables"].append({
+                            "table_index": t_idx,
+                            "row_count": len(rows),
+                            "rows": [[str(cell) if cell else "" for cell in row] for row in rows[:30]],
+                        })
+                except Exception as e:
+                    page_data["table_error"] = str(e)
 
-        result["pages"].append(page_data)
+                text = page.get_text("text")
+                if text:
+                    page_data["text_lines"] = text.split("\n")[:80]
+                pages.append(page_data)
 
-    doc.close()
-    return jsonify(result)
+            return jsonify({"pages": pages})
+        finally:
+            doc.close()
+    finally:
+        # Debug output is returned inline, so nothing needs to stay on disk.
+        for path in (filepath, upload_path(file_id, "_preview")):
+            if os.path.exists(path):
+                os.remove(path)
 
 
 @app.route("/api/upload", methods=["POST"])
 def upload_pdf():
     """Upload a PDF and extract transaction data."""
-    if "file" not in request.files:
-        return jsonify({"error": "No file provided"}), 400
-
-    file = request.files["file"]
-    if not file.filename.lower().endswith(".pdf"):
-        return jsonify({"error": "Only PDF files are allowed"}), 400
-
-    password = request.form.get("password", "").strip() or None
-
-    filepath = os.path.join(UPLOAD_FOLDER, "statement.pdf")
-    file.save(filepath)
+    file_id, filepath, filename, password = save_upload()
 
     try:
         transactions = parse_bank_statement(filepath, password=password)
-
-        response_data = {
-            "success": True,
-            "data": transactions,
-            "count": len(transactions),
-            "filename": file.filename,
-        }
-
-        # If PDF was encrypted, save a decrypted copy for preview
-        if password:
-            try:
-                doc = fitz.open(filepath)
-                if doc.is_encrypted:
-                    doc.authenticate(password)
-                decrypted_path = os.path.join(UPLOAD_FOLDER, "preview.pdf")
-                doc.save(decrypted_path)
-                doc.close()
-                response_data["preview_url"] = f"{request.host_url}api/preview"
-            except Exception:
-                pass
-
-        return jsonify(response_data)
     except PasswordRequiredError:
-        return jsonify({
-            "password_required": True,
-            "error": "This PDF is password-protected. Please provide the password.",
-        }), 200
+        return password_prompt("This PDF is password-protected. Please provide the password.")
     except ValueError as e:
-        return jsonify({
-            "password_required": True,
-            "error": str(e),
-        }), 200
+        return password_prompt(str(e))
     except Exception as e:
         return jsonify({"error": f"Failed to parse PDF: {str(e)}"}), 500
+
+    response = {
+        "success": True,
+        "data": transactions,
+        "count": len(transactions),
+        "filename": filename,
+    }
+
+    # Parsing succeeded, so any password is correct — write the unlocked copy the
+    # preview pane needs. A plain PDF needs no copy and previews as uploaded, so
+    # normally the caller gets a preview URL without a second upload. If the copy
+    # can't be written, omit the URL: /api/preview would serve the still-encrypted
+    # original, which renders as a blank pane. Omitting it makes the frontend fall
+    # back to /api/preview-upload, which can report the real problem.
+    try:
+        save_decrypted_copy(filepath, file_id, password)
+        response["preview_url"] = preview_url_for(file_id)
+    except Exception:
+        pass
+
+    return jsonify(response)
 
 
 @app.route("/api/preview-upload", methods=["POST"])
 def preview_upload():
-    """Upload PDF for preview, decrypting if needed."""
-    if "file" not in request.files:
-        return jsonify({"error": "No file provided"}), 400
-
-    file = request.files["file"]
-    password = request.form.get("password", "")
-    filepath = os.path.join(UPLOAD_FOLDER, "statement.pdf")
-    file.save(filepath)
+    """Upload a PDF for preview only, decrypting it if needed."""
+    file_id, filepath, _filename, password = save_upload()
 
     try:
-        doc = fitz.open(filepath)
-        if doc.is_encrypted:
-            if not password:
-                doc.close()
-                return jsonify({
-                    "password_required": True,
-                    "error": "This PDF is password-protected. Please enter the password.",
-                }), 200
-            if not doc.authenticate(password):
-                doc.close()
-                return jsonify({
-                    "password_required": True,
-                    "error": "Incorrect password. Please try again.",
-                }), 200
-            # Save decrypted copy
-            decrypted_path = os.path.join(UPLOAD_FOLDER, "preview.pdf")
-            doc.save(decrypted_path)
-            doc.close()
-            return jsonify({
-                "success": True,
-                "preview_url": f"{request.host_url}api/preview",
-            })
-        else:
-            doc.close()
-            return jsonify({
-                "success": True,
-                "preview_url": f"{request.host_url}api/preview",
-            })
+        save_decrypted_copy(filepath, file_id, password)
+    except PasswordRequiredError:
+        return password_prompt("This PDF is password-protected. Please enter the password.")
+    except ValueError:
+        return password_prompt("Incorrect password. Please try again.")
     except Exception as e:
         return jsonify({"error": f"Failed to open PDF: {str(e)}"}), 500
 
+    return jsonify({"success": True, "preview_url": preview_url_for(file_id)})
 
-@app.route("/api/preview", methods=["GET"])
-def preview_pdf():
-    """Serve the decrypted PDF for preview."""
-    decrypted_path = os.path.join(UPLOAD_FOLDER, "preview.pdf")
-    original_path = os.path.join(UPLOAD_FOLDER, "statement.pdf")
+
+@app.route("/api/preview/<file_id>", methods=["GET"])
+def preview_pdf(file_id):
+    """Serve one upload's PDF (decrypted copy if it exists) for preview."""
+    if not FILE_ID_PATTERN.fullmatch(file_id):
+        abort(404)
+
+    decrypted_path = upload_path(file_id, "_preview")
+    original_path = upload_path(file_id)
 
     filepath = decrypted_path if os.path.exists(decrypted_path) else original_path
     if not os.path.exists(filepath):
@@ -714,21 +820,26 @@ def export_excel():
 
 @app.route("/api/track", methods=["POST"])
 def track():
-    """Record an analytics event."""
+    """Record an analytics event and return the updated totals.
+
+    Returning the stats here saves the frontend a follow-up GET /api/analytics
+    after every tracked click.
+    """
     data = request.json
     if not data or "event" not in data:
         return jsonify({"error": "Missing event field"}), 400
 
+    # EVENT_TYPES is analytics.py's own list, so the names accepted here and the
+    # names get_stats() zero-fills can never drift apart.
     event_type = data["event"]
-    allowed = ["page_visit", "extract_click", "export_click", "preview_click"]
-    if event_type not in allowed:
+    if event_type not in EVENT_TYPES:
         return jsonify({"error": f"Unknown event type: {event_type}"}), 400
 
     ip = request.headers.get("X-Forwarded-For", request.remote_addr)
     ua = request.headers.get("User-Agent", "")
     track_event(event_type, ip_address=ip, user_agent=ua)
 
-    return jsonify({"success": True}), 200
+    return jsonify({"success": True, "stats": get_stats()}), 200
 
 
 @app.route("/api/analytics", methods=["GET"])
@@ -739,7 +850,16 @@ def analytics():
 
 @app.route("/api/analytics/events", methods=["GET"])
 def analytics_events():
-    """Get recent analytics events."""
+    """Get recent analytics events (contains visitor IPs — owner only).
+
+    Requires ANALYTICS_TOKEN to be set in the environment and passed as
+    a Bearer token; disabled entirely when the env var is unset.
+    """
+    token = os.environ.get("ANALYTICS_TOKEN", "")
+    auth = request.headers.get("Authorization", "")
+    if not token or not hmac.compare_digest(auth, f"Bearer {token}"):
+        return jsonify({"error": "Unauthorized"}), 403
+
     limit = request.args.get("limit", 50, type=int)
     return jsonify(get_recent_events(limit))
 

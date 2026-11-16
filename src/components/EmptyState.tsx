@@ -2,15 +2,14 @@
  * EmptyState — Google Drive-style empty state illustration.
  */
 
-import { Box, Typography, Button } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 
 interface EmptyStateProps {
     isDark?: boolean
-    onImportClick?: () => void
 }
 
-export default function EmptyState({ isDark = false, onImportClick }: EmptyStateProps) {
+export default function EmptyState({ isDark = false }: EmptyStateProps) {
     return (
         <Box
             sx={{
@@ -67,28 +66,6 @@ export default function EmptyState({ isDark = false, onImportClick }: EmptyState
             >
                 Import a PDF bank statement to extract and export transaction data as Excel.
             </Typography>
-
-            {onImportClick && (
-                <Button
-                    variant="outlined"
-                    size="medium"
-                    onClick={onImportClick}
-                    sx={{
-                        borderColor: isDark ? '#8ab4f8' : '#1a73e8',
-                        color: isDark ? '#8ab4f8' : '#1a73e8',
-                        fontSize: '0.875rem',
-                        fontWeight: 500,
-                        px: 3,
-                        borderRadius: '4px',
-                        '&:hover': {
-                            bgcolor: isDark ? 'rgba(138,180,248,0.08)' : 'rgba(26,115,232,0.04)',
-                            borderColor: isDark ? '#aecbfa' : '#1557b0',
-                        },
-                    }}
-                >
-                    Select PDF file
-                </Button>
-            )}
         </Box>
     )
 }

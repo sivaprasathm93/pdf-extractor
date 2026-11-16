@@ -3,6 +3,14 @@
   "private": true,
   "version": "1.0.0",
   "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
+    "backend": "py -3.12 backend/app.py",
+    "test": "py -3.12 backend/test_api.py"
+  },
   "nx": {
     "targets": {
       "dev": {
@@ -31,10 +39,24 @@
         "options": {
           "command": "py -3.12 backend/app.py"
         }
+      },
+      "typecheck": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "tsc --noEmit"
+        }
+      },
+      "test": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "py -3.12 backend/test_api.py"
+        }
       }
     }
   },
   "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.1.4",
     "nx": "^21.3.0",
     "typescript": "~5.9.3",
@@ -45,7 +67,7 @@
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^7.3.8",
     "@mui/material": "^7.3.8",
-    "axios": "^1.13.5",
+    "axios": "^1.21.1",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
   }

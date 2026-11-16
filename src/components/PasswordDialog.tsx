@@ -18,7 +18,8 @@ interface PasswordDialogProps {
     open: boolean
     password: string
     error: string
-    extracting: boolean
+    /** A request is in flight — disables submit and shows a spinner. */
+    busy: boolean
     onClose: () => void
     onPasswordChange: (value: string) => void
     onSubmit: () => void
@@ -28,7 +29,7 @@ export default function PasswordDialog({
     open,
     password,
     error,
-    extracting,
+    busy,
     onClose,
     onPasswordChange,
     onSubmit,
@@ -45,7 +46,7 @@ export default function PasswordDialog({
             </DialogTitle>
             <DialogContent>
                 <DialogContentText sx={{ mb: 2 }}>
-                    This PDF is password-protected. Please enter the password to unlock and extract data.
+                    This PDF is password-protected. Enter the password to unlock it.
                 </DialogContentText>
                 <TextField
                     autoFocus
@@ -73,12 +74,12 @@ export default function PasswordDialog({
                 <Button
                     variant="contained"
                     onClick={onSubmit}
-                    disabled={extracting}
-                    startIcon={extracting ? <CircularProgress size={18} color="inherit" /> : <LockIcon />}
+                    disabled={busy}
+                    startIcon={busy ? <CircularProgress size={18} color="inherit" /> : <LockIcon />}
                     color="primary"
                     sx={{ borderRadius: 50, px: 3 }}
                 >
-                    {extracting ? 'Unlocking...' : 'Unlock & Extract'}
+                    {busy ? 'Unlocking…' : 'Unlock'}
                 </Button>
             </DialogActions>
         </Dialog>

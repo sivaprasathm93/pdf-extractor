@@ -35,3 +35,6 @@ venv/
 # Uploaded PDFs (runtime temp files)
 backend/uploads/
 backend/*.pdf
+
+# Analytics database (contains visitor IPs — runtime data, never commit)
+backend/analytics.db

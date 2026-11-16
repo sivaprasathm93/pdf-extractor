@@ -18,13 +18,30 @@ export interface SnackbarState {
     message: string
 }
 
-/** Backend upload response */
+/**
+ * Backend response to an upload.
+ *
+ * Only one of the three shapes arrives at a time: a success (`success` with
+ * `data`), a password prompt (`password_required`), or a failure (`error`), so
+ * everything past the discriminators is optional.
+ */
 export interface UploadResponse {
-    success: boolean
-    data: Transaction[]
-    count: number
-    filename: string
+    success?: boolean
+    data?: Transaction[]
+    count?: number
+    filename?: string
     preview_url?: string
     password_required?: boolean
     error?: string
 }
+
+/** Event counters shown in the footer (GET /api/analytics, POST /api/track) */
+export interface AnalyticsStats {
+    page_visit: number
+    extract_click: number
+    export_click: number
+    preview_click: number
+}
+
+/** Tracked event names the backend accepts */
+export type TrackedEvent = keyof AnalyticsStats

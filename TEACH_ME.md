@@ -49,6 +49,7 @@ pdf-extractor/
 │   ├── index.css                 ← Global fonts and reset
 │   └── components/               ← Reusable UI pieces
 │       ├── AppHeader.tsx         ← Top bar with title + dark mode toggle
+│       ├── AppFooter.tsx         ← Credits, stack logos + visit counters
 │       ├── ActionBar.tsx         ← Import, Preview, Extract, Export buttons
 │       ├── PdfPreview.tsx        ← Shows the PDF in the browser
 │       ├── TransactionTable.tsx  ← The data table with all transactions
@@ -57,11 +58,12 @@ pdf-extractor/
 │
 ├── backend/                      ← Backend code (Python)
 │   ├── app.py                    ← Flask server + PDF parsing logic
-│   ├── bank_rules.py             ← Rules for each bank's format
+│   ├── analytics.py              ← Counts visits/extracts/exports in a SQLite file
+│   ├── test_api.py               ← Tests that hit the real API endpoints
 │   └── requirements.txt          ← Python packages needed
 │
 ├── index.html                    ← The one HTML file that loads everything
-├── package.json                  ← Node.js dependencies
+├── package.json                  ← Node.js dependencies + run commands
 ├── tsconfig.json                 ← TypeScript settings
 └── vite.config.ts                ← Build tool settings
 ```
@@ -298,38 +300,111 @@ def group_narration_lines(lines, num_groups):
     value_dt_pattern = re.compile(r'Value\s+Dt\s+\d{2}/\d{2}/\d{4}')
 ```
 
-### Bank Rules System
+### How One Parser Handles Many Banks
 
-Each bank has its own class with detection and parsing rules:
+There is **no list of banks** in the code. Instead the parser reads the header
+row of the table and decides what each column means from its wording:
 
 ```python
-# bank_rules.py
-
-class HDFCRules:
-    """HDFC has merged rows — needs special narration grouping"""
-
-    @staticmethod
-    def detect(headers):
-        # If table headers contain "NARRATION" → it's HDFC
-        header_text = " ".join(str(h).upper() for h in headers)
-        return "NARRATION" in header_text
-
-class KotakRules:
-    """Kotak has normal rows — each transaction = 1 row"""
-
-    @staticmethod
-    def detect(headers):
-        header_text = " ".join(str(h).upper() for h in headers)
-        return "CHEQUE" in header_text
-
-
-# Auto-detect which bank:
-def detect_bank(headers):
-    for rules in [HDFCRules, KotakRules, SBIRules, ICICIRules]:
-        if rules.detect(headers):
-            return rules
-    return None  # Unknown bank
+# app.py — map_columns()
+for i, h in enumerate(headers):
+    h_upper = str(h).upper().strip()
+    if "DATE" in h_upper:                           col_map["date"] = i
+    elif "NARRATION" in h_upper or "DESCRIPTION" ...  col_map["details"] = i
+    elif "DEBIT" in h_upper or "WITHDRAWAL" in h_upper: col_map["debit"] = i
+    ...
 ```
+
+So "Withdrawals" (HDFC), "Debit" (Kotak) and "Withdrawal Amount" (ICICI) all
+land in the same field, and a bank nobody has tested often just works. The
+trade-off: when a bank invents new wording, the fix is one more keyword in
+`map_columns()` rather than a new class.
+
+Only one thing is genuinely bank-specific — HDFC's merged rows, handled above by
+`split_multiline_row()` and `group_narration_lines()`. `app.py` picks that path
+automatically when it sees newlines inside a date cell, so it doesn't need to
+know which bank it's looking at.
+
+### How Password-Protected PDFs Are Handled
+
+Many bank statements are locked with a password. The flow looks like this:
+
+```mermaid
+sequenceDiagram
+    actor User
+    participant FE as 🖥️ Frontend
+    participant BE as ⚙️ Backend
+
+    User->>FE: Picks a locked PDF, clicks Extract
+    FE->>BE: Sends the file (no password)
+    BE->>BE: doc.is_encrypted → True
+    BE->>FE: { password_required: true }
+    FE->>User: Shows the password pop-up
+    User->>FE: Types the password
+    FE->>BE: Sends the file + password
+    BE->>BE: doc.authenticate(password)
+    BE->>FE: { success: true, data: [...] }
+```
+
+In code, the important part is that an unlocked document can be **saved as an
+unlocked copy** — PyMuPDF drops the encryption automatically on save:
+
+```python
+doc = fitz.open(filepath)
+if doc.is_encrypted:
+    doc.authenticate(password)   # Unlocks it in memory
+doc.save(preview_path)           # Writes a copy with NO password
+```
+
+That copy is what the browser displays in the preview pane, because browsers
+can't render a PDF they don't have the password for.
+
+### Why Every Upload Gets a Random ID
+
+Bank statements are private, so files must never be shared between users.
+Each upload is saved under a random 32-character name:
+
+```python
+file_id = uuid.uuid4().hex             # e.g. "183888f2a1c04e..."
+filepath = upload_path(file_id)        # <temp>/183888f2a1c04e....pdf
+```
+
+This matters for two reasons:
+
+1. **No clobbering.** If everything were saved as `statement.pdf`, two people
+   uploading at once would overwrite each other's file — and could be shown
+   someone else's transactions.
+2. **No guessing.** The preview URL is `/api/preview/<id>`. Since the id is random,
+   nobody can browse to someone else's statement. The backend also checks the id
+   looks like exactly 32 hex characters, which blocks tricks like
+   `/api/preview/../../etc/passwd`.
+
+Old files are deleted after 30 minutes, so nothing lingers on the server.
+
+### How the Visit Counters Work
+
+The numbers in the footer come from a tiny SQLite database (`analytics.py`):
+
+```python
+# The frontend posts an event name when something happens
+axios.post(`${API_URL}/track`, { event: 'extract_click' })
+
+# The backend appends one row per event...
+INSERT INTO events (event_type, timestamp, ip_address, user_agent) VALUES (...)
+
+# ...and answers with the new totals, so the footer updates from the same
+# request instead of making a second one:
+# → { "success": true, "stats": { "page_visit": 42, "extract_click": 17, ... } }
+```
+
+Only four event names are accepted (`page_visit`, `extract_click`,
+`export_click`, `preview_click`) so nobody can stuff arbitrary rows into the
+database. The raw event list — which includes IP addresses — sits behind
+`/api/analytics/events` and needs a secret token, so it isn't public.
+
+Two honest caveats: `/api/track` needs no token, so the counters are decoration
+rather than real measurement; and the database is one local file, so a host that
+wipes the filesystem on deploy (like Render's free tier) resets them to zero.
 
 ---
 
@@ -338,41 +413,46 @@ def detect_bank(headers):
 The app uses **two layers** of styling:
 
 ### 1. Material UI Theme (`theme.ts`)
-Sets the overall look — colors, fonts, border radius:
+Sets the overall look — colors, fonts, border radius. The palette follows
+Google's own colors, and every value has a light and a dark counterpart:
 
 ```typescript
-// Light mode colors
-primary: { main: '#1565C0' }    // Blue buttons
-secondary: { main: '#E65100' }  // Orange for "Extract"
-success: { main: '#2E7D32' }    // Green for "Export"
+// Light mode
+primary: { main: '#1a73e8' }                        // Google Blue
+success: { main: '#34a853' }                        // Green
+background: { default: '#f8f9fa', paper: '#ffffff' }
 
-// Dark mode colors
-primary: { main: '#64B5F6' }    // Lighter blue
-background: { default: '#121212' } // Dark background
+// Dark mode
+primary: { main: '#8ab4f8' }                        // Lighter blue
+background: { default: '#202124', paper: '#292a2d' }
 ```
+
+Components read those colors two ways: through the theme (`bgcolor:
+'background.default'`) or, where a Google-specific shade is needed, through the
+`isDark` flag that `App.tsx` passes down (`isDark ? '#8ab4f8' : '#1a73e8'`).
 
 ### 2. CSS Classes (`App.css`)
-Custom styles that override Material UI defaults:
+Only what the theme and `sx` props can't express — a handful of classes, each
+used by exactly one component:
 
 ```css
-/* Red color for debit amounts */
-.amount-debit {
-    color: #D32F2F !important;
-    font-weight: 600 !important;
+/* The white/dark top bar, which has to beat MUI's own AppBar background */
+.google-appbar {
+    background: #ffffff !important;
+    border-bottom: 1px solid #e8eaed !important;
 }
 
-/* Green color for credit amounts */
-.amount-credit {
-    color: #2E7D32 !important;
-    font-weight: 600 !important;
-}
-
-/* Fade-in animation when content appears */
-@keyframes fadeIn {
-    from { opacity: 0; transform: translateY(8px); }
+/* Fade-in animation when results appear */
+@keyframes fadeInUp {
+    from { opacity: 0; transform: translateY(12px); }
     to   { opacity: 1; transform: translateY(0); }
 }
+
+.fade-in { animation: fadeInUp 0.25s ease-out; }
 ```
+
+If you add a class here, use it — unused CSS is invisible rot, and this file was
+two-thirds dead styles until it got cleaned out.
 
 ---
 
@@ -393,14 +473,28 @@ Custom styles that override Material UI defaults:
 
 ## 🚀 How to Run
 
-```bash
-# Terminal 1: Start the backend
-py -3.12 backend/app.py
+The app is two programs, so you need **two terminals** running at the same time.
+If you only start the frontend, every button will say "Is the backend running?"
 
-# Terminal 2: Start the frontend
+```bash
+# Terminal 1: Start the backend (the Python engine, port 5000)
+npm run backend
+
+# Terminal 2: Start the frontend (the website, port 5173)
 npm run dev
 
 # Open http://localhost:5173 in your browser
+```
+
+To check the backend is alive, open http://localhost:5000/health — it should
+reply `{"status": "ok"}`.
+
+### Other useful commands
+
+```bash
+npm test            # Run the backend tests — do this after changing app.py
+npm run typecheck   # Ask TypeScript to check the frontend for mistakes
+npm run build       # Build the production version into dist/
 ```
 
 ---
@@ -421,3 +515,30 @@ Most banks put each transaction in its own table row. HDFC merges everything int
 
 **Q: What's `!important` in CSS?**
 Material UI adds inline styles which normally override CSS. `!important` tells the browser: "This CSS rule wins, no matter what."
+
+**Q: Where are the Python dependencies listed?**
+Just once, in `backend/requirements.txt`. Render installs it from the project root
+(`pip install -r backend/requirements.txt`, set in `render.yaml`), so there's no
+second copy to keep in sync.
+
+**Q: Where is my uploaded PDF stored?**
+In a temporary folder created when the server starts, under a random filename, and
+deleted after 30 minutes. It's never committed, never moved into the project
+directory, and never shared between users.
+
+**Q: Can I run the tests without installing pytest?**
+Yes — `npm test` runs `backend/test_api.py`, which is a plain Python script using
+Flask's built-in test client. It creates its own password-protected PDF, so you
+don't need to supply a real bank statement.
+
+**Q: My bank isn't in the supported list. What do I do?**
+Start the backend with `ENABLE_DEBUG_ENDPOINT=1`, send the PDF to
+`POST /api/debug`, and look at what PyMuPDF extracted. If each transaction is its
+own row, you probably just need to add your bank's column header wording to
+`map_columns()` in `app.py`. The README has a step-by-step "Adding Support for a
+New Bank" section.
+
+**Q: Why is `/api/debug` switched off unless I set a variable?**
+It returns the statement's raw text straight back to the caller. That's exactly
+the data the rest of the app is careful with, so it stays closed unless you
+deliberately open it on your own machine.
