@@ -5,12 +5,14 @@ A web application that turns bank and card statement PDFs into Excel tables, ins
 ## Features
 
 - **🔒 Reads on your device** — The PDF is opened, read, previewed and exported in the browser, not uploaded
-- **📥 Import PDF** — Pick or drop a statement (supports password-protected files)
-- **📊 Extract Data** — Finds the table by position, so it does not depend on one bank's layout
+- **📥 One step** — Pick or drop a statement and it is read at once (password-protected files too)
+- **📊 Any layout** — Finds the table by position, so it does not depend on one bank's layout
 - **✅ Balance check** — Every row is checked against the running balance, or a card's printed totals
-- **✏️ Corrections** — Click any value to fix it; the check runs again. Columns can be reassigned too
+- **🔍 One question per doubt** — Shows the sum behind a doubtful row and offers a correction only if it makes the statement add up better
+- **✏️ Corrections** — Click any value to fix it, or say what each column holds. Every change has Undo
 - **🖨️ Scanned statements** — Pages without text are read with OCR, also in the browser
-- **👁️ Preview PDF** — View the PDF beside the table
+- **👁️ Statement beside the table** — The printed line of the row you look at is marked
+- **📱 Phones** — Each row becomes an entry of two lines
 - **📤 Export** — Real dates and numbers in `.xlsx`, or `.csv`
 - **🌙 Dark Mode** — Toggle between light and dark themes
 
@@ -29,14 +31,15 @@ with the balance.
 | **Scanned statements** | 🧪 Tested on made-up scans | ❌ Not supported |
 | **Other banks** | 🔧 Should work if rows have a date and an amount | 🔧 Should work with one row per transaction |
 
-The table says how far to trust a result: "All 44 rows add up" means the figures
-match the statement's own balances or totals.
+The table says how far to trust a result: "All 46 rows add up" means that
+each balance follows from the one before it, and "All 44 rows match the printed
+totals" that a card's rows come to what it prints as spent and paid.
 
 ### The server reader
 
 `backend/app.py` still holds the original PyMuPDF reader. It is used only when
-someone opens "Something read wrongly?" and presses **Upload it to the server
-reader**. The app never uploads a statement by itself.
+someone opens "Columns are wrong?" and presses **Upload PDF** (a PDF without any
+table offers the same button). The app never uploads a statement by itself.
 
 **Its HDFC case.** PyMuPDF sees every HDFC transaction of a page as one table
 row, with `\n` inside each cell. Date and amount cells hold one line per
@@ -62,6 +65,8 @@ graph TD
     D --> F[src/engine: header, columns, rows]
     F --> G[Balance check]
     G --> H[📊 Editable table]
+    G -->|Doubt| Q[One question, with a tested correction]
+    Q --> G
     H -->|Export| I[📤 .xlsx or .csv made in the browser]
     H -.->|Only if the user presses the upload button| J[Flask reader, PyMuPDF]
     J -.-> G
@@ -75,15 +80,17 @@ sequenceDiagram
     participant FE as Browser (React + engine)
     participant BE as Backend (Flask)
 
-    U->>FE: Import PDF, click "Extract Data"
+    U->>FE: Choose or drop a PDF
     FE->>BE: POST /api/track (event name only)
     alt Password Protected
-        FE->>U: Show password dialog
+        FE->>U: Ask for the password
         U->>FE: Enter password (stays in the browser)
     end
     FE->>FE: Read the pages, build the table, check balances
-    FE->>U: Table, with rows that need checking marked
-    U->>FE: Click "Export Excel"
+    FE->>U: Table, and one question for each doubt
+    U->>FE: Accept, keep or correct
+    FE->>FE: Check the balances again
+    U->>FE: Click "Download Excel"
     FE->>FE: Write the .xlsx
     FE->>U: Download file
 ```
@@ -99,25 +106,33 @@ pdf-extractor/
 │   └── requirements.txt    # Python dependencies
 ├── src/
 │   ├── components/
-│   │   ├── AppHeader.tsx    # Top bar with title & dark mode toggle
-│   │   ├── AppFooter.tsx    # Credits, stack logos & usage counters
-│   │   ├── ActionBar.tsx    # Import, Preview, Extract, Export buttons
-│   │   ├── PdfPreview.tsx   # Draws the pages with pdf.js
-│   │   ├── TransactionTable.tsx # Paginated, editable table with the balance check
-│   │   ├── EmptyState.tsx   # "No PDF loaded" placeholder
-│   │   ├── PasswordDialog.tsx   # Password popup for protected PDFs
-│   │   ├── EditableCell.tsx  # A value that can be corrected in place
-│   │   └── ColumnPanel.tsx   # Column roles, OCR, layout report, server reader
+│   │   ├── AppHeader.tsx    # Name, open file & dark mode toggle
+│   │   ├── AppFooter.tsx    # Credits & usage counters
+│   │   ├── StartScreen.tsx  # Choose or drop a PDF
+│   │   ├── LockedScreen.tsx # Asks for the password
+│   │   ├── ReadingScreen.tsx # Progress, with Stop
+│   │   ├── MessageCard.tsx  # The card these three screens share
+│   │   ├── ResultHead.tsx   # How far to trust the table, and the sum behind it
+│   │   ├── Downloads.tsx    # Excel and CSV buttons
+│   │   ├── StatementPane.tsx # The pages, with the line in question marked
+│   │   ├── StatementLine.tsx # That one line, cut out for small screens
+│   │   ├── CheckCard.tsx    # One doubt: the sum and the suggested answer
+│   │   ├── Notice.tsx       # One sentence above the table
+│   │   ├── ChangeNotice.tsx # What the last change did, with Undo
+│   │   ├── TransactionTable.tsx # Editable table, or a list of entries when narrow
+│   │   ├── EditableCell.tsx # A value that can be corrected in place
+│   │   ├── ColumnsScreen.tsx # What each printed column holds
+│   │   └── OtherWays.tsx    # Read as pictures, layout report, server reader
 │   ├── engine/             # Reads tables from positioned words (no browser or React code)
 │   ├── read/               # pdf.js and Tesseract, both started from this site's own files
 │   ├── export/             # .xlsx and .csv writers
 │   ├── statement.ts        # Statement state: interpret, correct, check, summarise
+│   ├── checks.ts           # Turns a doubt into a question with a tested correction
 │   ├── App.tsx             # State, reading, export & layout
-│   ├── App.css             # The few styles the theme can't express
 │   ├── theme.ts            # MUI theme configuration (light/dark)
 │   ├── types.ts            # Shared TypeScript interfaces
 │   ├── main.tsx            # React entry point
-│   └── index.css           # Global reset & font
+│   └── index.css           # Fonts, reset & progress bar
 ├── tests/                  # Engine tests, browser test and made-up statements
 ├── scripts/copy-assets.mjs # Copies pdf.js and OCR files into public/vendor
 ├── index.html              # HTML entry point
@@ -183,7 +198,9 @@ Open **http://localhost:5173** in your browser. The frontend calls
 
 ```bash
 npm test            # backend API smoke tests (24 checks, no pytest required)
-npm run test:engine # reads the made-up statements and 600 random table layouts
+npm run test:engine # reads the made-up statements and 600 random table layouts, and
+                    # damages one figure at a time to see if the right correction is offered
+npm run build && npm run test:browser # clicks through the built app in Edge or Chrome
 npm run typecheck   # frontend type safety
 ```
 
@@ -247,7 +264,8 @@ Bank statements are sensitive, so the data handling rules are deliberately stric
   (`vite.config.ts`) that lets it connect only to itself and the API in
   `VITE_API_URL`. The workers that hold the statement are under the same policy.
 - **What does go out:** the counters send an event name such as `extract_click`,
-  and the API logs the visitor's IP address with it. The Roboto font comes from Google Fonts.
+  and the API logs the visitor's IP address with it. Nothing else: the fonts come
+  with the app.
 - **Uploading is a separate, labelled button.** The points below on uploads,
   previews and decryption apply only to files sent with it, or by other API clients.
 
@@ -312,9 +330,9 @@ installs it from the repo root (see `buildCommand` in `render.yaml`).
 
 ## Adding Support for a New Bank
 
-**In the browser reader**, start with "Something read wrongly?" in the app. If
+**In the browser reader**, start with "Columns are wrong?" in the app. If
 reassigning a column fixes the table, add the bank's wording to `HEADINGS` in
-`src/engine/headers.ts`. If not, press **Save a layout report**: it writes the
+`src/engine/headers.ts`. If not, press **Save report**: it writes the
 position of every word with names and numbers hidden. Draw a made-up statement with
 that layout in `tests/make_fixtures.py`, add it to `tests/statements.test.ts`, and
 fix the engine until it passes.
@@ -342,7 +360,7 @@ fix the engine until it passes.
 |---------|-------------|
 | "the server did not answer" after pressing the upload button | Backend isn't up, or `VITE_API_URL` points somewhere else. Start it with `npm run backend` and check `http://localhost:5000/health`. |
 | CORS errors in the browser console | `ALLOWED_ORIGINS` doesn't include your frontend's origin. Unset it for local dev. |
-| Extraction finds no rows | Open "Something read wrongly?" and set the columns, or read the pages as pictures. |
+| Extraction finds no rows | Press **Read as pictures**, or **Set the columns** if a table was found. |
 | The **server reader** returns 0 transactions | The bank's layout isn't recognized. Run the backend with `ENABLE_DEBUG_ENDPOINT=1` and `POST /api/debug` with the PDF to see what PyMuPDF actually extracted, then see "Adding Support for a New Bank". |
 | `POST /api/debug` returns 404 | It's disabled by design. Set `ENABLE_DEBUG_ENDPOINT=1` and restart the backend. |
 | Details look merged or shifted in the server reader | Narration grouping fell back to even distribution — the bank's end-of-narration marker isn't handled in `group_narration_lines()`. |

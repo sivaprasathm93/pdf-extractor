@@ -20,7 +20,7 @@ The app has **two parts**. The first one does nearly all the work:
 
 ```mermaid
 graph LR
-    A[🖥️ Frontend<br/>Reads the PDF and shows the table<br/>React + TypeScript] -->|"someone clicked Extract"| B[⚙️ Backend<br/>Counts clicks, and has a spare PDF reader<br/>Python + Flask]
+    A[🖥️ Frontend<br/>Reads the PDF and shows the table<br/>React + TypeScript] -->|"a statement was read"| B[⚙️ Backend<br/>Counts clicks, and has a spare PDF reader<br/>Python + Flask]
 ```
 
 ### Frontend (the website you see)
@@ -33,7 +33,7 @@ graph LR
 - Built with **Python** and **Flask** (a simple web server)
 - Keeps the counters in the footer
 - Has an older PDF reader (**PyMuPDF** + **openpyxl**) that is used only when
-  someone presses "Upload it to the server reader"
+  someone presses "Upload PDF"
 
 ---
 
@@ -46,23 +46,31 @@ pdf-extractor/
 │   ├── main.tsx                  ← Starting point: loads the App
 │   ├── App.tsx                   ← Brain: manages state, starts reading and export
 │   ├── statement.ts              ← What we know about a statement + corrections
+│   ├── checks.ts                 ← Turns a doubtful row into a question with an answer
 │   ├── engine/                   ← Turns words on a page into a table
 │   ├── read/                     ← Gets the words out of the PDF (or a scan)
 │   ├── export/                   ← Writes the Excel and CSV files
-│   ├── App.css                   ← Visual styles (colors, layout)
 │   ├── theme.ts                  ← Theme colors for light/dark mode
 │   ├── types.ts                  ← Type definitions (what shape data has)
-│   ├── index.css                 ← Global fonts and reset
+│   ├── index.css                 ← Global fonts, reset and the progress bar
 │   └── components/               ← Reusable UI pieces
-│       ├── AppHeader.tsx         ← Top bar with title + dark mode toggle
-│       ├── AppFooter.tsx         ← Credits, stack logos + visit counters
-│       ├── ActionBar.tsx         ← Import, Preview, Extract, Export buttons
-│       ├── PdfPreview.tsx        ← Shows the PDF in the browser
+│       ├── AppHeader.tsx         ← Top bar with the file name + dark mode toggle
+│       ├── AppFooter.tsx         ← Credits + visit counters
+│       ├── StartScreen.tsx       ← "Choose PDF"
+│       ├── LockedScreen.tsx      ← Asks for the PDF password
+│       ├── ReadingScreen.tsx     ← Progress bar with a Stop button
+│       ├── MessageCard.tsx       ← The card those three screens sit in
+│       ├── ResultHead.tsx        ← "All 46 rows add up" and the sum behind it
+│       ├── Downloads.tsx         ← The Excel and CSV buttons
+│       ├── StatementPane.tsx     ← Shows the PDF and marks the line in question
+│       ├── StatementLine.tsx     ← Just that line, for phones
+│       ├── CheckCard.tsx         ← One question about one doubtful row
+│       ├── Notice.tsx            ← One sentence above the table
+│       ├── ChangeNotice.tsx      ← "You changed ..." with Undo
 │       ├── TransactionTable.tsx  ← The data table with all transactions
 │       ├── EditableCell.tsx      ← A value you can click and correct
-│       ├── ColumnPanel.tsx       ← "Something read wrongly?" options
-│       ├── EmptyState.tsx        ← "No PDF loaded" message
-│       └── PasswordDialog.tsx    ← Pop-up asking for PDF password
+│       ├── ColumnsScreen.tsx     ← "What is in each column?"
+│       └── OtherWays.tsx         ← What else to try when the table is wrong
 │
 ├── backend/                      ← Backend code (Python)
 │   ├── app.py                    ← Flask server + PDF parsing logic
@@ -91,20 +99,24 @@ sequenceDiagram
     participant Engine as 🔎 Engine (same browser)
 
     Note over User,Engine: Step 1: Pick a file
-    User->>Browser: Clicks "Import PDF"
+    User->>Browser: Clicks "Choose PDF" or drops a file
     Browser->>Browser: Keeps the file in memory
 
-    Note over User,Engine: Step 2: Extract
-    User->>Browser: Clicks "Extract Data"
+    Note over User,Engine: Step 2: Reading starts by itself
     Browser->>Browser: pdf.js lists every word and where it sits
     Browser->>Engine: Hands over the words
     Engine->>Engine: Finds the header, columns and rows
     Engine->>Engine: Checks every row against the balance
     Engine->>Browser: Returns the table
-    Browser->>User: Shows it, with doubtful rows in red
+    Browser->>User: Shows it, with doubtful rows in orange
 
-    Note over User,Engine: Step 3: Export
-    User->>Browser: Clicks "Export Excel"
+    Note over User,Engine: Step 3: Settle the doubts
+    Browser->>User: "Should leave 1,32,680.87. We read 1,32,681.87"
+    User->>Browser: Clicks "Use 1,32,680.87"
+    Browser->>Engine: Checks every balance again
+
+    Note over User,Engine: Step 4: Download
+    User->>Browser: Clicks "Download Excel"
     Browser->>Browser: Writes the .xlsx file
     Browser->>User: Downloads Excel file
 ```
@@ -120,8 +132,15 @@ the engine does what your eyes do:
 4. **Rows** — a date starts a new row; text without a date continues one (`parse.ts`)
 5. **Proof** — `old balance + money in - money out` must equal the new balance (`reconcile.ts`)
 
-Step 5 is why the app can say "All 44 rows add up". Credit cards print no balance
+Step 5 is why the app can say "All 46 rows add up". Credit cards print no balance
 on each row, so there the sums are compared with the printed totals.
+
+### How the App Suggests a Correction
+
+When a balance does not follow from the one before it, some figure was misread.
+But which one? `checks.ts` does not guess. It makes a copy of the statement for
+each possible correction, runs the proof again on every copy, and offers the one
+that leaves the fewest rows in doubt. If none helps, it says so and offers nothing.
 
 ---
 
@@ -133,13 +152,15 @@ A **component** is a reusable piece of UI. Think of it like a LEGO brick — you
 
 ```
 App.tsx (brain)
-├── AppHeader      ← "PDF Extractor" title bar
-├── ActionBar      ← All the buttons
-├── PdfPreview     ← Shows the PDF
-├── ColumnPanel    ← Fix how columns were read
-├── TransactionTable ← Shows the data
-├── EmptyState     ← "No PDF loaded" message
-└── PasswordDialog ← Password pop-up
+├── AppHeader          ← "PDF Extractor" title bar
+├── StartScreen        ← Before a file is chosen
+├── LockedScreen       ← When the file needs a password
+├── ReadingScreen      ← While it is being read
+├── ResultHead         ← How far to trust the result
+├── StatementPane      ← Shows the PDF
+├── CheckCard          ← The question about a doubtful row
+├── TransactionTable   ← Shows the data
+└── ColumnsScreen      ← Fix how columns were read
 ```
 
 ### How Components Talk to Each Other
@@ -147,26 +168,24 @@ App.tsx (brain)
 Components talk using **props** (short for "properties"). The parent (`App.tsx`) passes data DOWN to children:
 
 ```typescript
-// App.tsx passes data to ActionBar
-<ActionBar
-    file={file}              // The selected file
-    extracting={extracting}  // Is extraction in progress?
-    onExtract={handleExtract} // Function to call when button is clicked
+// App.tsx passes data to Downloads
+<Downloads
+    disabled={exporting}     // Is a file being made right now?
+    onExport={handleExport}  // Function to call when a button is clicked
 />
 ```
 
 ```typescript
-// ActionBar receives and uses the data
-interface ActionBarProps {
-    file: File | null           // Can be a File or nothing
-    extracting: boolean         // true or false
-    onExtract: () => void       // A function with no return value
+// Downloads receives and uses the data
+interface DownloadsProps {
+    disabled: boolean                          // true or false
+    onExport: (kind: 'xlsx' | 'csv') => void   // A function with no return value
 }
 
-function ActionBar({ file, extracting, onExtract }: ActionBarProps) {
+function Downloads({ disabled, onExport }: DownloadsProps) {
     return (
-        <Button onClick={onExtract} disabled={!file || extracting}>
-            {extracting ? 'Extracting...' : 'Extract Data'}
+        <Button onClick={() => onExport('xlsx')} disabled={disabled}>
+            Download Excel
         </Button>
     )
 }
@@ -217,7 +236,7 @@ axios.post(`${API_URL}/track`, { event: 'extract_click' })
 ```
 
 The PDF is sent in one place only, `handleUseServer()` in `App.tsx`, which runs
-when someone presses "Upload it to the server reader".
+when someone presses "Upload PDF".
 
 ---
 
@@ -356,9 +375,9 @@ sequenceDiagram
     actor User
     participant FE as 🖥️ Frontend
 
-    User->>FE: Picks a locked PDF, clicks Extract
+    User->>FE: Picks a locked PDF
     FE->>FE: pdf.js says "password needed"
-    FE->>User: Shows the password pop-up
+    FE->>User: Asks for the password
     User->>FE: Types the password
     FE->>FE: Opens the PDF in memory and reads it
 ```
@@ -427,49 +446,33 @@ wipes the filesystem on deploy (like Render's free tier) resets them to zero.
 
 ## 🎨 Styling Explained
 
-The app uses **two layers** of styling:
-
-### 1. Material UI Theme (`theme.ts`)
-Sets the overall look — colors, fonts, border radius. The palette follows
-Google's own colors, and every value has a light and a dark counterpart:
+Almost everything comes from the **Material UI theme** (`theme.ts`): colors, fonts,
+button sizes. Every color has a light and a dark counterpart:
 
 ```typescript
-// Light mode
-primary: { main: '#1a73e8' }                        // Google Blue
-success: { main: '#34a853' }                        // Green
-background: { default: '#f8f9fa', paper: '#ffffff' }
-
-// Dark mode
-primary: { main: '#8ab4f8' }                        // Lighter blue
-background: { default: '#202124', paper: '#292a2d' }
+const LIGHT = {
+    primary: { main: '#1B4F9C' },    // Blue: things you can press
+    success: { main: '#0B6347' },    // Green: this adds up
+    warning: { main: '#9A3D00' },    // Orange: check this
+    ...
+}
 ```
 
-Components read those colors two ways: through the theme (`bgcolor:
-'background.default'`) or, where a Google-specific shade is needed, through the
-`isDark` flag that `App.tsx` passes down (`isDark ? '#8ab4f8' : '#1a73e8'`).
+Orange has one meaning only, "check this", so a doubtful row is easy to spot.
+Components never write a color themselves. They ask the theme for it by name:
 
-### 2. CSS Classes (`App.css`)
-Only what the theme and `sx` props can't express — a handful of classes, each
-used by exactly one component:
-
-```css
-/* The white/dark top bar, which has to beat MUI's own AppBar background */
-.google-appbar {
-    background: #ffffff !important;
-    border-bottom: 1px solid #e8eaed !important;
-}
-
-/* Fade-in animation when results appear */
-@keyframes fadeInUp {
-    from { opacity: 0; transform: translateY(12px); }
-    to   { opacity: 1; transform: translateY(0); }
-}
-
-.fade-in { animation: fadeInUp 0.25s ease-out; }
+```typescript
+<Box sx={{ color: 'warning.main', bgcolor: 'tone.checkTint' }}>
 ```
 
-If you add a class here, use it — unused CSS is invisible rot, and this file was
-two-thirds dead styles until it got cleaned out.
+`index.css` holds the little that is left: the fonts, which come with the app so that
+no font service is contacted, and the progress bar.
+
+### One Table, Two Shapes
+
+On a phone, `TransactionTable` shows each row as an entry of two lines. It is the same
+table with other styles, switched on by a **container query**: a rule that looks at
+the width of the space the table got, not at the width of the screen.
 
 ---
 
@@ -477,10 +480,10 @@ two-thirds dead styles until it got cleaned out.
 
 | Concept | What it means | Where it's used |
 |---------|--------------|-----------------|
-| **Component** | A reusable piece of UI (like a LEGO brick) | `AppHeader.tsx`, `ActionBar.tsx`, etc. |
-| **Props** | Data passed from parent → child component | `<ActionBar file={file} />` |
+| **Component** | A reusable piece of UI (like a LEGO brick) | `AppHeader.tsx`, `Downloads.tsx`, etc. |
+| **Props** | Data passed from parent → child component | `<Downloads disabled={busy} />` |
 | **State** | Data that changes over time (triggers re-render) | `useState<File | null>(null)` |
-| **Interface** | Defines the shape of data (prevents bugs) | `Transaction`, `ActionBarProps` |
+| **Interface** | Defines the shape of data (prevents bugs) | `Transaction`, `DownloadsProps` |
 | **Flask Route** | A URL path the server responds to | `@app.route('/api/upload')` |
 | **Regex** | Pattern matching for text (finds "Ref 12345") | `re.compile(r'Ref\s+\d+')` |
 | **FormData** | Way to send files over HTTP | `formData.append('file', file)` |
@@ -501,7 +504,7 @@ npm run backend
 ```
 
 Without the backend everything works except the footer counters and the
-"Upload it to the server reader" button.
+"Upload PDF" button.
 
 To check the backend is alive, open http://localhost:5000/health — it should
 reply `{"status": "ok"}`.
@@ -531,9 +534,6 @@ PyMuPDF (the PDF parser) is a Python library. Python is great for data processin
 **Q: Why does HDFC need special handling?**
 Most banks put each transaction in its own table row. HDFC merges everything into one row with newline separators, which requires custom splitting logic.
 
-**Q: What's `!important` in CSS?**
-Material UI adds inline styles which normally override CSS. `!important` tells the browser: "This CSS rule wins, no matter what."
-
 **Q: Where are the Python dependencies listed?**
 Just once, in `backend/requirements.txt`. Render installs it from the project root
 (`pip install -r backend/requirements.txt`, set in `render.yaml`), so there's no
@@ -541,7 +541,7 @@ second copy to keep in sync.
 
 **Q: Where is my PDF stored?**
 Nowhere: it stays in your browser's memory until you close the tab. Only if you
-press "Upload it to the server reader" does a copy go to the server. That one is kept in a temporary folder created when the server starts, under a random filename, and
+press "Upload PDF" does a copy go to the server. That one is kept in a temporary folder created when the server starts, under a random filename, and
 deleted at the first upload after 30 minutes. It's never committed, never moved into the project
 directory, and never shared between users.
 
@@ -552,7 +552,7 @@ don't need to supply a real bank statement.
 
 **Q: My bank isn't in the supported list. What do I do?**
 Try it: the engine does not need to know the bank. If the table is wrong, open
-"Something read wrongly?", set the columns, or save a layout report. For the
+"Columns are wrong?", say what each column holds, or save a layout report. For the
 server reader, start the backend with `ENABLE_DEBUG_ENDPOINT=1`, send the PDF to
 `POST /api/debug`, and look at what PyMuPDF extracted. If each transaction is its
 own row, you probably just need to add your bank's column header wording to
