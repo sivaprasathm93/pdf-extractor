@@ -85,20 +85,32 @@ The application consists of a React front end, which performs all processing, an
 optional Flask service, which records usage events and provides an alternative reader.
 
 ```mermaid
-graph TD
-    A[PDF file] --> B[pdf.js worker in the browser]
-    B --> C{Text layer present?}
-    C -->|Yes| D[Words with positions]
-    C -->|No| E[Tesseract OCR in the browser] --> D
-    D --> F[Extraction engine: header, columns, rows]
-    F --> G[Verification]
-    G --> H[Editable table]
-    G -->|Row in doubt| Q[Question with a verified correction]
-    Q --> G
-    H --> I[Excel or CSV file created in the browser]
-    H -.->|Only on explicit request| J[Flask server reader]
-    J -.-> G
+flowchart TB
+    subgraph device["Browser (user's device)"]
+        direction LR
+        pdf([PDF<br/>statement]) --> read["<b>Read</b><br/>pdf.js, or OCR<br/>for scanned pages"]
+        read --> extract["<b>Extract</b><br/>header, columns<br/>and rows"]
+        extract --> verify["<b>Verify</b><br/>balances and<br/>printed totals"]
+        verify <-->|Rows in doubt| review["<b>Review</b><br/>proposed<br/>corrections"]
+        verify --> export([Excel or<br/>CSV file])
+    end
+    subgraph server["Server (optional)"]
+        direction LR
+        reader["<b>Alternative reader</b><br/>Flask, PyMuPDF"]
+        events["<b>Usage events</b><br/>Flask"] --> db[("PostgreSQL")]
+    end
+    device -.->|PDF, only at the user's request| reader
+    device -.->|Event names only| events
+
+    classDef ends fill:#1b4f9c,stroke:#1b4f9c,color:#ffffff
+    class pdf,export ends
+    style device fill:none,stroke:#1b4f9c,stroke-width:2px
+    style server fill:none,stroke:#7a8794,stroke-dasharray:6 4
 ```
+
+The standard path remains entirely on the device. Dotted arrows show the only data that the
+application sends to the server; a password-protected PDF is sent with the password entered for
+it. Rows returned by the alternative reader pass through the same verification.
 
 ### Technology
 
@@ -109,7 +121,6 @@ graph TD
 | Excel export | Custom writer based on fflate in the browser; openpyxl on the server |
 | Back end | Python 3.12, Flask |
 | Event storage | PostgreSQL, or SQLite for local development |
-| Task runner | npm scripts, with equivalent Nx targets |
 
 ### Server Reader
 
@@ -153,9 +164,7 @@ pdf-extractor/
 ├── docs/                    Images used in this document
 ├── vite.config.ts           Build configuration and Content Security Policy
 ├── render.yaml              Back-end deployment configuration
-├── vercel.json              Front-end deployment configuration
-├── TEACH_ME.md              Introductory guide to the code base
-└── PENDING_TASKS.md         Planned work
+└── vercel.json              Front-end deployment configuration
 ```
 
 ## Installation
@@ -188,17 +197,17 @@ npm run backend   # back end, http://localhost:5000
 
 ### Available Commands
 
-| Purpose | npm | Nx |
-|---------|-----|----|
-| Start the front end | `npm run dev` | `npx nx dev` |
-| Start the back end | `npm run backend` | `npx nx backend` |
-| Create a production build | `npm run build` | `npx nx build` |
-| Preview the production build | `npm run preview` | `npx nx preview` |
-| Check types | `npm run typecheck` | `npx nx typecheck` |
-| Run the API tests | `npm test` | `npx nx test` |
-| Run the engine tests | `npm run test:engine` | `npx nx test:engine` |
-| Run the browser tests | `npm run test:browser` | `npx nx test:browser` |
-| Regenerate the simulated statements | `npm run fixtures` | Not available |
+| Purpose | Command |
+|---------|---------|
+| Start the front end | `npm run dev` |
+| Start the back end | `npm run backend` |
+| Create a production build | `npm run build` |
+| Preview the production build | `npm run preview` |
+| Check types | `npm run typecheck` |
+| Run the API tests | `npm test` |
+| Run the engine tests | `npm run test:engine` |
+| Run the browser tests | `npm run test:browser` |
+| Regenerate the simulated statements | `npm run fixtures` |
 
 The commands `backend`, `test` and `fixtures` use the Python launcher for Windows (`py`).
 On other systems, run the corresponding script directly, for example
