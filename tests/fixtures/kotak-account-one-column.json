@@ -1,0 +1,325 @@
+{
+ "opening": 52100.0,
+ "rows": [
+  {
+   "date": "2026-01-01",
+   "description": "UPI/CORNER SHOP/600994819184/ Payment from Phone",
+   "debit": null,
+   "credit": 2249.93,
+   "balance": 54349.93,
+   "page": 1
+  },
+  {
+   "date": "2026-01-03",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": 2503.46,
+   "credit": null,
+   "balance": 51846.47,
+   "page": 1
+  },
+  {
+   "date": "2026-01-05",
+   "description": "Received IMPS-600041393044-TEST PERSON-KKBK",
+   "debit": 1061.04,
+   "credit": null,
+   "balance": 50785.43,
+   "page": 1
+  },
+  {
+   "date": "2026-01-06",
+   "description": "UPI/CORNER SHOP/600905242667/ Payment from Phone",
+   "debit": 608.34,
+   "credit": null,
+   "balance": 50177.09,
+   "page": 1
+  },
+  {
+   "date": "2026-01-07",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": null,
+   "credit": 6314.16,
+   "balance": 56491.25,
+   "page": 1
+  },
+  {
+   "date": "2026-01-07",
+   "description": "Received IMPS-600563349901-TEST PERSON-KKBK",
+   "debit": 108.67,
+   "credit": null,
+   "balance": 56382.58,
+   "page": 1
+  },
+  {
+   "date": "2026-01-07",
+   "description": "UPI/CORNER SHOP/600898268284/ Payment from Phone",
+   "debit": 3028.11,
+   "credit": null,
+   "balance": 53354.47,
+   "page": 1
+  },
+  {
+   "date": "2026-01-07",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": 864.59,
+   "credit": null,
+   "balance": 52489.88,
+   "page": 1
+  },
+  {
+   "date": "2026-01-07",
+   "description": "Received IMPS-600564213179-TEST PERSON-KKBK",
+   "debit": 1183.62,
+   "credit": null,
+   "balance": 51306.26,
+   "page": 1
+  },
+  {
+   "date": "2026-01-08",
+   "description": "UPI/CORNER SHOP/600021581772/ Payment from Phone",
+   "debit": null,
+   "credit": 4533.43,
+   "balance": 55839.69,
+   "page": 1
+  },
+  {
+   "date": "2026-01-08",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": null,
+   "credit": 3711.81,
+   "balance": 59551.5,
+   "page": 1
+  },
+  {
+   "date": "2026-01-09",
+   "description": "Received IMPS-600332510669-TEST PERSON-KKBK",
+   "debit": null,
+   "credit": 5173.11,
+   "balance": 64724.61,
+   "page": 1
+  },
+  {
+   "date": "2026-01-11",
+   "description": "UPI/CORNER SHOP/600321358439/ Payment from Phone",
+   "debit": 5971.38,
+   "credit": null,
+   "balance": 58753.23,
+   "page": 1
+  },
+  {
+   "date": "2026-01-11",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": 357.51,
+   "credit": null,
+   "balance": 58395.72,
+   "page": 1
+  },
+  {
+   "date": "2026-01-11",
+   "description": "Received IMPS-600309677521-TEST PERSON-KKBK",
+   "debit": null,
+   "credit": 3464.82,
+   "balance": 61860.54,
+   "page": 1
+  },
+  {
+   "date": "2026-01-13",
+   "description": "UPI/CORNER SHOP/600430187876/ Payment from Phone",
+   "debit": 3043.76,
+   "credit": null,
+   "balance": 58816.78,
+   "page": 1
+  },
+  {
+   "date": "2026-01-13",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": null,
+   "credit": 5009.04,
+   "balance": 63825.82,
+   "page": 1
+  },
+  {
+   "date": "2026-01-13",
+   "description": "Received IMPS-600478406353-TEST PERSON-KKBK",
+   "debit": 1718.18,
+   "credit": null,
+   "balance": 62107.64,
+   "page": 1
+  },
+  {
+   "date": "2026-01-13",
+   "description": "UPI/CORNER SHOP/600927018684/ Payment from Phone",
+   "debit": null,
+   "credit": 664.35,
+   "balance": 62771.99,
+   "page": 1
+  },
+  {
+   "date": "2026-01-14",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": 5798.11,
+   "credit": null,
+   "balance": 56973.88,
+   "page": 1
+  },
+  {
+   "date": "2026-01-15",
+   "description": "Received IMPS-600060055880-TEST PERSON-KKBK",
+   "debit": 2039.13,
+   "credit": null,
+   "balance": 54934.75,
+   "page": 1
+  },
+  {
+   "date": "2026-01-16",
+   "description": "UPI/CORNER SHOP/600007235348/ Payment from Phone",
+   "debit": 5298.65,
+   "credit": null,
+   "balance": 49636.1,
+   "page": 1
+  },
+  {
+   "date": "2026-01-18",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": 3790.77,
+   "credit": null,
+   "balance": 45845.33,
+   "page": 1
+  },
+  {
+   "date": "2026-01-18",
+   "description": "Received IMPS-600663604380-TEST PERSON-KKBK",
+   "debit": 3395.45,
+   "credit": null,
+   "balance": 42449.88,
+   "page": 2
+  },
+  {
+   "date": "2026-01-20",
+   "description": "UPI/CORNER SHOP/600250355843/ Payment from Phone",
+   "debit": 2374.15,
+   "credit": null,
+   "balance": 40075.73,
+   "page": 2
+  },
+  {
+   "date": "2026-01-22",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": null,
+   "credit": 3897.73,
+   "balance": 43973.46,
+   "page": 2
+  },
+  {
+   "date": "2026-01-24",
+   "description": "Received IMPS-600138107374-TEST PERSON-KKBK",
+   "debit": 6345.16,
+   "credit": null,
+   "balance": 37628.3,
+   "page": 2
+  },
+  {
+   "date": "2026-01-25",
+   "description": "UPI/CORNER SHOP/600693844847/ Payment from Phone",
+   "debit": null,
+   "credit": 3894.89,
+   "balance": 41523.19,
+   "page": 2
+  },
+  {
+   "date": "2026-01-25",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": null,
+   "credit": 5244.53,
+   "balance": 46767.72,
+   "page": 2
+  },
+  {
+   "date": "2026-01-25",
+   "description": "Received IMPS-600636717709-TEST PERSON-KKBK",
+   "debit": 1759.82,
+   "credit": null,
+   "balance": 45007.9,
+   "page": 2
+  },
+  {
+   "date": "2026-01-26",
+   "description": "UPI/CORNER SHOP/600835031463/ Payment from Phone",
+   "debit": 4380.65,
+   "credit": null,
+   "balance": 40627.25,
+   "page": 2
+  },
+  {
+   "date": "2026-01-27",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": 883.06,
+   "credit": null,
+   "balance": 39744.19,
+   "page": 2
+  },
+  {
+   "date": "2026-01-28",
+   "description": "Received IMPS-600178561919-TEST PERSON-KKBK",
+   "debit": 3843.42,
+   "credit": null,
+   "balance": 35900.77,
+   "page": 2
+  },
+  {
+   "date": "2026-01-30",
+   "description": "UPI/CORNER SHOP/600539272228/ Payment from Phone",
+   "debit": null,
+   "credit": 2219.99,
+   "balance": 38120.76,
+   "page": 2
+  },
+  {
+   "date": "2026-02-01",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": 2757.91,
+   "credit": null,
+   "balance": 35362.85,
+   "page": 2
+  },
+  {
+   "date": "2026-02-02",
+   "description": "Received IMPS-600405138442-TEST PERSON-KKBK",
+   "debit": 986.01,
+   "credit": null,
+   "balance": 34376.84,
+   "page": 2
+  },
+  {
+   "date": "2026-02-02",
+   "description": "UPI/CORNER SHOP/600652385955/ Payment from Phone",
+   "debit": 1924.72,
+   "credit": null,
+   "balance": 32452.12,
+   "page": 2
+  },
+  {
+   "date": "2026-02-02",
+   "description": "PCD/1234/FUEL STOP/BANGALORE",
+   "debit": 6280.02,
+   "credit": null,
+   "balance": 26172.1,
+   "page": 2
+  },
+  {
+   "date": "2026-02-04",
+   "description": "Received IMPS-600568987390-TEST PERSON-KKBK",
+   "debit": 3384.22,
+   "credit": null,
+   "balance": 22787.88,
+   "page": 2
+  },
+  {
+   "date": "2026-02-04",
+   "description": "UPI/CORNER SHOP/600429779072/ Payment from Phone",
+   "debit": null,
+   "credit": 3346.5,
+   "balance": 26134.38,
+   "page": 2
+  }
+ ]
+}

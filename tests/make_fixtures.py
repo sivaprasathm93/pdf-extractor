@@ -443,8 +443,8 @@ def hdfc_account():
     save("hdfc-account", doc, rows, opening)
 
 
-def kotak_account():
-    """Kotak layout: "01 Jan, 2026" dates, signed amounts and wrapped details in a ruled grid."""
+def kotak_account(name="kotak-account", minus="", one_column=False):
+    """Kotak layout: "01 Jan, 2026" dates, "+" on deposits and wrapped details in a ruled grid."""
     r = random.Random(32)
     rows, bal, day = [], 5_210_000, dt.date(2026, 1, 1)
     opening = bal
@@ -464,7 +464,7 @@ def kotak_account():
             y = 90
             for x, s in [(30, "#"), (50, "Date"), (120, "Description"), (300, "Chq/Ref. No.")]:
                 pg.left(x, y, s)
-            for x, s in [(440, "Withdrawal (Dr.)"), (505, "Deposit (Cr.)"), (570, "Balance")]:
+            for x, s in [(505, "Amount"), (570, "Balance")] if one_column else [(440, "Withdrawal (Dr.)"), (505, "Deposit (Cr.)"), (570, "Balance")]:
                 pg.right(x, y, s)
             y += 18
             if n == 1:
@@ -477,14 +477,14 @@ def kotak_account():
             pg.left(120, y + 10 * k, line)
         pg.left(300, y, row["ref"])
         if row["debit"]:
-            pg.right(440, y, lakh(row["debit"]))
+            pg.right(505 if one_column else 440, y, minus + lakh(row["debit"]))
         else:
-            pg.right(505, y, lakh(row["credit"]))
+            pg.right(505, y, "+" + lakh(row["credit"]))
         pg.right(570, y, lakh(row["bal"]))
         row["page"] = n
         pg.p.draw_line((30, y + 14), (570, y + 14), color=(0.8, 0.8, 0.8))
         y += 28
-    save("kotak-account", doc, rows, opening)
+    save(name, doc, rows, opening)
 
 
 def no_heading_fixed_width():
@@ -663,6 +663,9 @@ if __name__ == "__main__":
     hdfc_card_older()
     hdfc_account()
     kotak_account()
+    kotak_account("kotak-account-minus", "-")
+    kotak_account("kotak-account-one-column", "-", one_column=True)
+    kotak_account("kotak-account-plus-only", one_column=True)
     no_heading_fixed_width()
     marker_column_centred()
     unsigned_amount()
