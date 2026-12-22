@@ -40,10 +40,9 @@ async function open(options = {}) {
         const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
         return route.fulfill({ headers, json: request.url().endsWith('/track') ? { success: true, stats } : answer })
     })
-    await context.route('https://fonts.googleapis.com/**', (route) => route.fulfill({ contentType: 'text/css', body: '' }))
     const outside = []
     context.on('request', (r) => {
-        const local = [base, API, 'blob:', 'data:', 'https://fonts.googleapis.com/', 'edge:', 'chrome:'].some((start) => r.url().startsWith(start))
+        const local = [base, API, 'blob:', 'data:', 'edge:', 'chrome:'].some((start) => r.url().startsWith(start))
         if (!local) outside.push(r.url())
     })
     page.on('console', (m) => ['error', 'warning'].includes(m.type()) && problems.push(m.text()))
@@ -68,16 +67,14 @@ async function open(options = {}) {
 
 const button = (page, name) => page.getByRole('button', { name, exact: true })
 const verdict = (page) => page.getByRole('status').filter({ hasText: /rows|No transactions/ })
+const headline = (page, text) => page.getByRole('heading', { level: 1, name: text, exact: true })
 const rowsOf = (page) =>
     page.locator('tbody tr').evaluateAll((list) => list.map((tr) => Object.fromEntries([...tr.children].map((c) => [c.dataset.kind, c.innerText.trim()]))))
 const number = (s) => (s ? Number(s.replaceAll(',', '')) : null)
 
+/** Choosing the file is all it takes: the reading starts by itself. */
 async function choose(page, name) {
     await page.setInputFiles('input[type=file]', fixture(name))
-}
-async function extract(page, name) {
-    await choose(page, name)
-    await button(page, 'Extract Data').click()
 }
 async function saveAs(page, name, file) {
     const [download] = await Promise.all([page.waitForEvent('download'), button(page, name).click()])
@@ -93,16 +90,15 @@ const scenarios = {
     async 'a card statement is read, previewed and exported without leaving the page'() {
         const { page, check } = await open({ timezoneId: 'Asia/Kolkata' })
         await page.screenshot({ path: `${OUT}/start.png` })
-        await extract(page, 'hdfc-card')
+        await choose(page, 'hdfc-card')
         await verdict(page).waitFor()
         assert.equal(await verdict(page).innerText(), 'All 44 rows add up')
         sameFigures(await rowsOf(page), expected('hdfc-card').rows)
         await page.screenshot({ path: `${OUT}/hdfc-card.png` })
-        assert.equal(await saveAs(page, 'Export Excel', 'hdfc-card.xlsx'), 'hdfc-card.xlsx')
+        assert.equal(await saveAs(page, 'Download Excel', 'hdfc-card.xlsx'), 'hdfc-card.xlsx')
         assert.equal(await saveAs(page, 'CSV', 'hdfc-card.csv'), 'hdfc-card.csv')
         await page.getByText('Something read wrongly?').click()
         await saveAs(page, 'Save a layout report', 'layout-report.txt')
-        await button(page, 'Preview PDF').click()
         await page.locator('[aria-label="Page 1"] canvas').waitFor()
         await button(page, 'Zoom in').click()
         await page.locator('[aria-label="Page 1"] canvas').waitFor()
@@ -112,14 +108,14 @@ const scenarios = {
 
     async 'a bank statement in the dark theme'() {
         const { page, check } = await open({ timezoneId: 'America/Los_Angeles', colorScheme: 'dark' })
-        await extract(page, 'hdfc-account')
+        await choose(page, 'hdfc-account')
         await verdict(page).waitFor()
         assert.equal(await verdict(page).innerText(), '45 of 46 rows add up')
         sameFigures(await rowsOf(page), expected('hdfc-account').rows)
         await page.screenshot({ path: `${OUT}/dark.png` })
-        await saveAs(page, 'Export Excel', 'hdfc-account.xlsx')
+        await saveAs(page, 'Download Excel', 'hdfc-account.xlsx')
         // Reading a second statement and going back must not mix them up.
-        await extract(page, 'kotak-account')
+        await choose(page, 'kotak-account')
         await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 40)
         sameFigures(await rowsOf(page), expected('kotak-account').rows)
         check()
@@ -127,33 +123,37 @@ const scenarios = {
 
     async 'a protected file asks once and then stays unlocked'() {
         const { page, check } = await open()
-        await extract(page, 'password')
-        const field = page.getByRole('dialog').getByLabel('PDF Password')
+        await choose(page, 'password')
+        const field = page.getByLabel('PDF password', { exact: true })
+        await field.waitFor()
+        assert.equal(await field.evaluate((el) => el === document.activeElement), true, 'ready to type')
+        await page.screenshot({ path: `${OUT}/locked.png` })
+        await button(page, 'Unlock and read').click()
+        await page.getByText('Enter the password first.').waitFor()
         await field.fill('wrong')
         await field.press('Enter')
-        await page.getByText('Incorrect password. Please try again.').waitFor()
+        await page.getByText(/That password did not open the PDF/).waitFor()
+        assert.equal(await field.inputValue(), 'wrong', 'a typing mistake can be corrected')
         await field.fill('test1234')
         await field.press('Enter')
         await verdict(page).waitFor()
-        await page.getByRole('dialog').waitFor({ state: 'detached' })
         assert.equal(await verdict(page).innerText(), '11 of 12 rows add up')
-        await button(page, 'Preview PDF').click()
         await page.locator('[aria-label="Page 1"] canvas').waitFor()
-        assert.equal(await page.getByRole('dialog').count(), 0)
-        // Removing the file closes the preview; the reader must still work afterwards.
-        await button(page, 'Remove file').click()
-        await page.getByText('No file selected').waitFor()
-        await extract(page, 'password')
-        await page.getByRole('dialog').waitFor()
-        await button(page, 'Cancel').click()
-        await extract(page, 'tampered')
+        assert.equal(await field.count(), 0)
+        // Closing the file forgets its password; the reader must still work afterwards.
+        await button(page, 'PDF Extractor, close this statement').click()
+        await button(page, 'Choose PDF').waitFor()
+        await choose(page, 'password')
+        await field.waitFor()
+        assert.equal(await field.inputValue(), '')
+        await choose(page, 'tampered')
         await verdict(page).waitFor()
         check()
     },
 
     async 'corrections rerun the balance check'() {
         const { page, check } = await open()
-        await extract(page, 'tampered')
+        await choose(page, 'tampered')
         await verdict(page).waitFor()
         assert.equal(await verdict(page).innerText(), '2 of 20 rows need checking')
         await button(page, 'Show next').click()
@@ -168,9 +168,9 @@ const scenarios = {
         await page.keyboard.press('Control+A')
         await page.keyboard.type(should)
         await page.keyboard.press('Enter')
-        await page.getByText('All 20 rows add up').waitFor()
+        await headline(page, 'All 20 rows add up').waitFor()
         await page.getByRole('button', { name: /^Remove the row/ }).nth(4).click()
-        await page.getByText('1 of 19 rows needs checking').waitFor()
+        await headline(page, '1 of 19 rows needs checking').waitFor()
         // Change a column's meaning, which reads the statement again.
         page.on('dialog', (d) => d.accept())
         await page.getByText('Something read wrongly?').click()
@@ -178,16 +178,34 @@ const scenarios = {
         await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 20)
         assert.equal((await rowsOf(page)).every((r) => !r.text), true)
         await button(page, 'Undo all my changes').click()
-        await page.getByText('2 of 20 rows need checking').waitFor()
+        await headline(page, '2 of 20 rows need checking').waitFor()
         assert.equal((await rowsOf(page)).every((r) => r.text), true)
         check()
     },
 
     async 'a tilted and noisy scan is read with OCR'() {
         const { page, check } = await open()
-        await extract(page, 'scanned-tilted')
+        await choose(page, 'scanned-tilted')
         await verdict(page).waitFor({ timeout: 80_000 })
         sameFigures(await rowsOf(page), expected('scanned-tilted').rows)
+        check()
+    },
+
+    async 'reading a scan can be stopped'() {
+        const { page, check } = await open()
+        await choose(page, 'scanned-tilted')
+        await page.getByText('These pages are read as pictures.').waitFor()
+        await page.getByRole('heading', { name: /^Reading page/ }).waitFor({ timeout: 60_000 })
+        await page.screenshot({ path: `${OUT}/reading.png` })
+        const helpers = page.workers().length
+        await button(page, 'Stop').click()
+        await button(page, 'Choose PDF').waitFor()
+        // Only the PDF reader stays; the text recognition really ends.
+        while (page.workers().length >= helpers) await page.waitForTimeout(50)
+        await choose(page, 'tampered')
+        await verdict(page).waitFor()
+        await page.waitForTimeout(3000)
+        assert.equal(await verdict(page).innerText(), '2 of 20 rows need checking')
         check()
     },
 
@@ -200,30 +218,29 @@ const scenarios = {
                 { date: '15/01/2026', details: 'UPI-TWO', cheque: '', debit: '', credit: '50.00', balance: '950.00' },
             ],
         })
-        await extract(page, 'tampered')
+        await choose(page, 'tampered')
         await verdict(page).waitFor()
         assert.equal(sent.filter((r) => r.url.endsWith('/upload')).length, 0)
         await page.getByText('Something read wrongly?').click()
         await button(page, 'Upload it to the server reader').click()
-        await page.getByText('1 of 2 rows add up').waitFor()
+        await headline(page, '1 of 2 rows add up').waitFor()
         assert.equal(sent.filter((r) => r.url.endsWith('/upload')).length, 1)
     },
 
     async 'a file can be dropped, and bad files are explained on a phone'() {
         const { page, problems } = await open({ viewport: { width: 375, height: 812 } })
         await page.setInputFiles('input[type=file]', { name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('not a pdf') })
-        await button(page, 'Extract Data').click()
         await page.getByText(/not a readable PDF/).waitFor()
+        await button(page, 'Choose PDF').waitFor()
+        await page.screenshot({ path: `${OUT}/phone-start.png` })
         const bytes = readFileSync(fixture('tampered')).toString('base64')
         const dataTransfer = await page.evaluateHandle((b64) => {
             const t = new DataTransfer()
             t.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], 'dropped.pdf', { type: 'application/pdf' }))
             return t
         }, bytes)
-        await page.dispatchEvent('main, .MuiContainer-root', 'dragover', { dataTransfer })
-        await page.dispatchEvent('main, .MuiContainer-root', 'drop', { dataTransfer })
-        await page.getByText('dropped.pdf').first().waitFor()
-        await button(page, 'Extract Data').click()
+        await page.dispatchEvent('[data-drop-zone]', 'dragover', { dataTransfer })
+        await page.dispatchEvent('[data-drop-zone]', 'drop', { dataTransfer })
         await verdict(page).waitFor()
         await page.screenshot({ path: `${OUT}/phone.png`, fullPage: true })
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'no sideways page scroll')
@@ -232,7 +249,7 @@ const scenarios = {
 
     async 'the page and its workers cannot reach other sites'() {
         const { page } = await open()
-        await extract(page, 'tampered')
+        await choose(page, 'tampered')
         await verdict(page).waitFor()
         const attempt = async (url) => {
             try {

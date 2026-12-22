@@ -2,34 +2,31 @@
  * App.tsx — Main application orchestrator.
  * All UI is composed from smaller components; this file handles state, reading and export.
  *
- * PDFs are read, previewed and exported in the browser. The server only counts clicks,
+ * PDFs are read, shown and exported in the browser. The server only counts clicks,
  * unless the user presses the button that uploads the file to its reader.
  */
 
 import { useState, useMemo, useEffect, useRef, type ChangeEvent, type DragEvent } from 'react'
-import { ThemeProvider, CssBaseline, Box, Container, Alert, Snackbar } from '@mui/material'
+import { Alert, Box, Button, CssBaseline, ThemeProvider } from '@mui/material'
 import axios from 'axios'
-
-import { getTheme } from './theme'
-import type { ParseOptions } from './engine/types'
-import { fromServer, interpret, withRows, type Statement } from './statement'
-import type { AnalyticsStats, Progress, SnackbarState, TrackedEvent, UploadResponse } from './types'
 import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
+
+import { DISPLAY, getTheme } from './theme'
+import type { ParseOptions } from './engine/types'
+import { fromServer, interpret, verdict, withRows, type Statement } from './statement'
+import type { AnalyticsStats, Progress, TrackedEvent, UploadResponse } from './types'
 
 import AppHeader from './components/AppHeader'
 import AppFooter from './components/AppFooter'
-import ActionBar from './components/ActionBar'
+import StartScreen from './components/StartScreen'
+import LockedScreen from './components/LockedScreen'
+import ReadingScreen from './components/ReadingScreen'
+import ResultHead from './components/ResultHead'
 import ColumnPanel from './components/ColumnPanel'
-import PdfPreview from './components/PdfPreview'
+import StatementPane from './components/StatementPane'
 import TransactionTable from './components/TransactionTable'
-import EmptyState from './components/EmptyState'
-import PasswordDialog from './components/PasswordDialog'
-
-import './App.css'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api'
-
-const NO_STATS: AnalyticsStats = { page_visit: 0, extract_click: 0, export_click: 0, preview_click: 0 }
 
 /** Loaded with the first file, so the page itself opens quickly. */
 const loadReader = () => import('./read/pdf')
@@ -51,8 +48,12 @@ function explain(error: unknown): string {
     return `The PDF could not be read (${message}).`
 }
 
-/** What the password dialog goes back to once a password is typed. */
-type Action = 'extract' | 'pictures' | 'preview' | 'server'
+type Stage = 'start' | 'locked' | 'reading' | 'result'
+
+/** Read out by a screen reader but not shown. */
+const HIDDEN = { position: 'absolute', width: 1, height: 1, overflow: 'hidden', clipPath: 'inset(50%)', whiteSpace: 'nowrap' }
+
+const OPENING: Progress = { message: 'Opening the PDF', done: null }
 
 export default function App() {
     // ── Theme ────────────────────────────────────────────
@@ -62,16 +63,15 @@ export default function App() {
         return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
     })
     const theme = useMemo(() => getTheme(themeMode), [themeMode])
-    const isDark = themeMode === 'dark'
 
     const toggleTheme = () => {
-        const next = isDark ? 'light' : 'dark'
+        const next = themeMode === 'dark' ? 'light' : 'dark'
         setThemeMode(next)
         localStorage.setItem('themeMode', next)
     }
 
     // ── Analytics ─────────────────────────────────────────
-    const [stats, setStats] = useState<AnalyticsStats>(NO_STATS)
+    const [stats, setStats] = useState<AnalyticsStats | null>(null)
 
     /** Record a click. /api/track answers with the new totals, so one round-trip. */
     const trackEvent = (event: TrackedEvent) => {
@@ -90,172 +90,166 @@ export default function App() {
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
     // ── Core State ───────────────────────────────────────
+    const [stage, setStage] = useState<Stage>('start')
     const [file, setFile] = useState<File | null>(null)
-    const [previewDoc, setPreviewDoc] = useState<PDFDocumentProxy | null>(null)
+    /** Opened once and kept, so the pages beside the table never ask for the password again. */
+    const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
     const [statement, setStatement] = useState<Statement | null>(null)
-    const [progress, setProgress] = useState<Progress | null>(null)
-    const [dragging, setDragging] = useState(false)
-    /** Goes up when the file changes, so that work on the previous file is dropped. */
-    const fileTurn = useRef(0)
-    const [loading, setLoading] = useState(false)
+    const [progress, setProgress] = useState<Progress>(OPENING)
     const [error, setError] = useState('')
-    const [snackbar, setSnackbar] = useState<SnackbarState>({ open: false, message: '' })
-    const [extracting, setExtracting] = useState(false)
-    const [showPreview, setShowPreview] = useState(false)
-    const [previewLoading, setPreviewLoading] = useState(false)
+    const [dragging, setDragging] = useState(false)
+    const [exporting, setExporting] = useState(false)
+    const [showPages, setShowPages] = useState(false)
+    const [unlocking, setUnlocking] = useState(false)
+    const [passwordWrong, setPasswordWrong] = useState(false)
+    /** The password that opened the file. Only the server reader needs it again. */
+    const password = useRef('')
+    /** The work in hand. Starting something else, or Stop, ends it. */
+    const work = useRef<AbortController | null>(null)
+    const picker = useRef<HTMLInputElement>(null)
 
-    // ── Password State ───────────────────────────────────
-    const [inlinePassword, setInlinePassword] = useState('')
-    const [passwordDialogOpen, setPasswordDialogOpen] = useState(false)
-    const [pdfPassword, setPdfPassword] = useState('')
-    const [passwordError, setPasswordError] = useState('')
-    // Which action the password dialog should resume once a password is entered.
-    const [pendingAction, setPendingAction] = useState<Action>('extract')
+    // The loading task, not the document, owns what pdf.js holds in memory.
+    useEffect(() => () => void doc?.loadingTask.destroy(), [doc])
 
-    const askForPassword = (action: Action, message: string) => {
-        setPendingAction(action)
-        setPasswordDialogOpen(true)
-        // An empty field needs no complaint; the dialog already says what to do.
-        setPasswordError(message)
+    const startWork = () => {
+        work.current?.abort()
+        work.current = new AbortController()
+        return work.current.signal
     }
 
-    const dismissPasswordDialog = () => {
-        setPasswordDialogOpen(false)
-        setPdfPassword('')
-        setPasswordError('')
-    }
+    // ── Reading ──────────────────────────────────────────
 
-    // ── Handlers ─────────────────────────────────────────
-
+    /** Leaves the current file. `next` is the one to go on with, if any. */
     const changeFile = (next: File | null) => {
-        fileTurn.current++
+        work.current?.abort()
+        password.current = ''
         setFile(next)
-        // The loading task, not the document, owns what pdf.js holds in memory.
-        void previewDoc?.loadingTask.destroy()
-        setPreviewDoc(null)
+        setDoc(null)
         setStatement(null)
-        setProgress(null)
-        setExtracting(false)
-        setPreviewLoading(false)
         setError('')
-        setInlinePassword('')
-        setShowPreview(false)
-        dismissPasswordDialog()
+        setShowPages(false)
+        setUnlocking(false)
+        setPasswordWrong(false)
+        setStage('start')
     }
+
+    // These take what they work on as arguments: right after a file is chosen, the state
+    // seen here still belongs to the file before it.
+
+    const readDocument = async (source: PDFDocumentProxy, signal: AbortSignal, forceOcr = false) => {
+        setProgress(OPENING)
+        setStage('reading')
+        trackEvent('extract_click')
+        const { readPages } = await loadReader()
+        const pages = await readPages(source, {
+            signal,
+            forceOcr,
+            onProgress: (step) => { if (!signal.aborted) setProgress(step) },
+        })
+        signal.throwIfAborted()
+        setStatement(interpret(pages))
+        setStage('result')
+    }
+
+    const openFile = async (chosen: File, typed: string) => {
+        const signal = startWork()
+        try {
+            const { openPdf, closePdf } = await loadReader()
+            const opened = await openPdf(await chosen.arrayBuffer(), typed)
+            if (signal.aborted) return void closePdf(opened)
+            password.current = typed
+            setDoc(opened)
+            await readDocument(opened, signal)
+        } catch (err) {
+            if (signal.aborted) return
+            if (err instanceof Error && err.name === 'PasswordNeeded') {
+                setPasswordWrong(typed !== '')
+                setStage('locked')
+            } else {
+                changeFile(null)
+                setError(explain(err))
+            }
+        } finally {
+            if (!signal.aborted) setUnlocking(false)
+        }
+    }
+
+    const mayLeave = (question: string) => !statement?.edited || confirm(question)
 
     const chooseFile = (chosen: File | undefined) => {
         if (!chosen) return
         if (chosen.type !== 'application/pdf' && !/\.pdf$/i.test(chosen.name)) {
-            setError('Please select a valid PDF file')
+            setError('That file is not a PDF. Choose the PDF statement from your bank.')
             return
         }
-        if (statement?.edited && !confirm('Open another file? The corrections you made by hand will be lost.')) return
+        if (!mayLeave('Open another file? The corrections you made by hand will be lost.')) return
         changeFile(chosen)
+        setProgress(OPENING)
+        setStage('reading')
+        void openFile(chosen, '')
     }
 
-    const handleFileSelect = (e: ChangeEvent<HTMLInputElement>) => {
+    const handlePicked = (e: ChangeEvent<HTMLInputElement>) => {
         const chosen = e.target.files?.[0]
         // Without this, choosing the same file again would do nothing.
         e.target.value = ''
         chooseFile(chosen)
     }
 
-    /**
-     * Runs one action on the current file. A missing or wrong password opens the dialog,
-     * which then runs the same action again with what was typed.
-     */
-    const withPassword = async (action: Action, typed: string, run: (password: string, isCurrent: () => boolean) => Promise<void>) => {
-        const turn = fileTurn.current
-        const isCurrent = () => turn === fileTurn.current
-        const password = typed || inlinePassword.trim()
-        const { PasswordNeeded } = await loadReader()
-        try {
-            await run(password, isCurrent)
-            if (!isCurrent()) return
-            // The password worked, so the other buttons can use it too.
-            setInlinePassword(password)
-            dismissPasswordDialog()
-        } catch (err) {
-            if (!isCurrent()) return
-            if (err instanceof PasswordNeeded) {
-                askForPassword(action, err.wrong ? err.message : '')
-            } else {
-                dismissPasswordDialog()
-                setError(explain(err))
-            }
-        }
-    }
-
-    const handlePreview = async (typed = '') => {
+    const handleUnlock = (typed: string) => {
         if (!file) return
-        if (showPreview || previewDoc) {
-            setShowPreview(!showPreview)
-            return
+        setUnlocking(true)
+        void openFile(file, typed)
+    }
+
+    /** Runs another reading of the open file. The rows on screen stay until it succeeds. */
+    const readAgain = async (run: (signal: AbortSignal) => Promise<void>) => {
+        if (!mayLeave('Reading the statement again replaces the corrections you made by hand. Continue?')) return
+        const signal = startWork()
+        setError('')
+        try {
+            await run(signal)
+        } catch (err) {
+            if (signal.aborted) return
+            setError(explain(err))
+            setStage('result')
         }
-
-        setPreviewLoading(true)
-        setError('')
-        trackEvent('preview_click')
-        await withPassword('preview', typed, async (password, isCurrent) => {
-            const { openPdf, closePdf } = await loadReader()
-            const doc = await openPdf(await file.arrayBuffer(), password)
-            if (!isCurrent()) return void closePdf(doc)
-            setPreviewDoc(doc)
-            setShowPreview(true)
-        })
-        setPreviewLoading(false)
     }
 
-    const keepCorrections = () =>
-        !!statement?.edited && !confirm('Reading the statement again replaces the corrections you made by hand. Continue?')
-
-    const showStatement = (next: Statement) => {
-        setStatement(next)
-        const count = next.result.transactions.length
-        if (count) setSnackbar({ open: true, message: `Extracted ${count} transactions successfully!` })
-    }
-
-    const handleExtract = async (typed = '', forceOcr = false) => {
-        if (!file || keepCorrections()) return
-        setExtracting(true)
-        setError('')
-        trackEvent('extract_click')
-        await withPassword(forceOcr ? 'pictures' : 'extract', typed, async (password, isCurrent) => {
-            const { readPdf } = await loadReader()
-            const pages = await readPdf(await file.arrayBuffer(), {
-                password,
-                forceOcr,
-                onProgress: (message, done, total) => isCurrent() && setProgress({ message, done: total ? done / total : 0 }),
-            })
-            if (isCurrent()) showStatement(interpret(pages))
-        })
-        setProgress(null)
-        setExtracting(false)
-    }
+    const handleRead = (forceOcr: boolean) =>
+        readAgain(async (signal) => { if (doc) await readDocument(doc, signal, forceOcr) })
 
     /** The only path that sends the PDF away from this device. */
-    const handleUseServer = async (typed = '') => {
-        if (!file || keepCorrections()) return
-        setExtracting(true)
-        setError('')
-        await withPassword('server', typed, async (password, isCurrent) => {
-            const { PasswordNeeded } = await loadReader()
+    const handleUseServer = () =>
+        readAgain(async (signal) => {
+            if (!file) return
+            setProgress({ message: 'Waiting for the server reader', done: null })
+            setStage('reading')
             const formData = new FormData()
             formData.append('file', file)
-            if (password) formData.append('password', password)
+            if (password.current) formData.append('password', password.current)
             const body = await axios
-                .post<UploadResponse>(`${API_URL}/upload`, formData)
+                .post<UploadResponse>(`${API_URL}/upload`, formData, { signal })
                 .then((r) => r.data)
                 .catch((err) => (err.response?.data ?? {}) as UploadResponse)
-            if (body.password_required) throw new PasswordNeeded(!!password)
+            signal.throwIfAborted()
+            if (body.password_required) throw new Error('the server could not unlock it')
             if (!body.success) throw new Error(body.error || 'the server did not answer')
-            if (isCurrent()) showStatement(fromServer(body.data ?? []))
+            setStatement(fromServer(body.data ?? []))
+            setStage('result')
         })
-        setExtracting(false)
+
+    const handleStop = () => {
+        if (!statement) return changeFile(null)
+        work.current?.abort()
+        setStage('result')
     }
 
+    // ── Working with the result ──────────────────────────
+
     const handleInterpret = (options: ParseOptions) => {
-        if (statement && !keepCorrections()) setStatement(interpret(statement.pages, options))
+        if (!statement || !mayLeave('Reading the statement again replaces the corrections you made by hand. Continue?')) return
+        setStatement(interpret(statement.pages, options))
     }
 
     const handleSaveReport = async () => {
@@ -264,20 +258,9 @@ export default function App() {
         download('layout-report.txt', layoutReport(statement.pages, statement.result), 'text/plain;charset=utf-8')
     }
 
-    const handlePasswordSubmit = () => {
-        if (!pdfPassword.trim()) {
-            setPasswordError('Please enter a password')
-            return
-        }
-        setPasswordError('')
-        if (pendingAction === 'preview') handlePreview(pdfPassword)
-        else if (pendingAction === 'server') handleUseServer(pdfPassword)
-        else handleExtract(pdfPassword, pendingAction === 'pictures')
-    }
-
     const handleExport = async (kind: 'xlsx' | 'csv') => {
         if (!file || !statement) return
-        setLoading(true)
+        setExporting(true)
         trackEvent('export_click')
         const base = file.name.replace(/\.pdf$/i, '')
         try {
@@ -289,17 +272,16 @@ export default function App() {
                 const workbook = toXlsx([{ name: file.name, result: statement.result }])
                 download(`${base}.xlsx`, workbook, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
             }
-            setSnackbar({ open: true, message: kind === 'csv' ? 'CSV file downloaded!' : 'Excel file downloaded!' })
         } catch {
-            setError('Failed to export the table')
+            setError('The table could not be saved. Try again, or use the other file type.')
         } finally {
-            setLoading(false)
+            setExporting(false)
         }
     }
 
-    const handleClear = () => {
-        if (statement?.edited && !confirm('Remove this file and the corrections you made by hand?')) return
-        changeFile(null)
+    const handleShowPages = () => {
+        if (!showPages) trackEvent('preview_click')
+        setShowPages(!showPages)
     }
 
     // Files can be dropped anywhere. Without this the browser would open the PDF itself.
@@ -322,119 +304,110 @@ export default function App() {
 
     // ── Render ────────────────────────────────────────────
 
-    const transactionCount = statement?.result.transactions.length ?? 0
+    const openPicker = () => picker.current?.click()
+    const byServer = stage === 'result' && statement !== null && !statement.pages.length
+    const announcement = stage === 'reading' ? progress.message : stage === 'result' && statement ? verdict(statement).text : ''
 
     return (
         <ThemeProvider theme={theme}>
             <CssBaseline />
-            <Box
-                {...drop}
-                sx={{
-                    minHeight: '100vh',
-                    bgcolor: 'background.default',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    outline: dragging ? '3px dashed' : 'none',
-                    outlineColor: 'primary.main',
-                    outlineOffset: -8,
-                }}
-            >
+            <Box {...drop} data-drop-zone sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+                <input ref={picker} type="file" hidden accept=".pdf,application/pdf" onChange={handlePicked} />
+                {/* Always in the page, because screen readers miss a region that arrives with its text. */}
+                <Box role="status" sx={HIDDEN}>{announcement}</Box>
+
                 <AppHeader
                     fileName={file?.name ?? null}
-                    isDark={isDark}
-                    onClear={handleClear}
+                    place={byServer ? 'Read by the server' : 'Read on this device'}
+                    isDark={themeMode === 'dark'}
+                    onOpenAnother={openPicker}
+                    onLeave={() => {
+                        if (mayLeave('Close this file? The corrections you made by hand will be lost.')) changeFile(null)
+                    }}
                     onToggleTheme={toggleTheme}
                 />
 
-                <Container maxWidth="xl" sx={{ py: 2.5, px: { xs: 2, sm: 3 }, flexGrow: 1 }}>
-                    {error && (
-                        <Alert
-                            severity="error"
-                            sx={{ mb: 2, borderRadius: '8px', fontSize: '0.875rem' }}
-                            onClose={() => setError('')}
-                        >
-                            {error}
-                        </Alert>
+                <Box component="main" sx={{ flexGrow: 1, display: 'flex', flexDirection: 'column' }}>
+                    {error && stage !== 'start' && (
+                        <Alert severity="error" onClose={() => setError('')} sx={{ borderRadius: 0 }}>{error}</Alert>
                     )}
-
-                    <ActionBar
-                        file={file}
-                        showPreview={showPreview}
-                        inlinePassword={inlinePassword}
-                        extracting={extracting}
-                        loading={loading}
-                        previewLoading={previewLoading}
-                        transactionCount={transactionCount}
-                        progress={progress}
-                        isDark={isDark}
-                        onFileSelect={handleFileSelect}
-                        onClear={handleClear}
-                        onTogglePreview={() => handlePreview()}
-                        onExtract={() => handleExtract()}
-                        onExport={handleExport}
-                        onPasswordChange={setInlinePassword}
-                    />
-
-                    {statement && (
-                        <ColumnPanel
-                            // A new reading decides afresh whether the panel starts open.
-                            key={statement.pages.length ? 'device' : 'server'}
-                            statement={statement}
-                            busy={extracting}
-                            isDark={isDark}
-                            onInterpret={handleInterpret}
-                            onReadAsPictures={() => handleExtract('', true)}
-                            onSaveReport={handleSaveReport}
-                            onUseServer={() => handleUseServer()}
+                    {stage === 'start' && <StartScreen error={error} onChoose={openPicker} />}
+                    {stage === 'locked' && (
+                        <LockedScreen
+                            wrong={passwordWrong}
+                            busy={unlocking}
+                            onUnlock={handleUnlock}
+                            onChooseAnother={openPicker}
                         />
                     )}
-
-                    {/* ── Split-screen: preview left | table right (stacked when narrow) ── */}
-                    {(statement || showPreview) && (
-                        <Box sx={{ display: 'flex', flexDirection: { xs: 'column', lg: 'row' }, gap: 2, alignItems: { lg: 'flex-start' } }}>
-                            {showPreview && previewDoc && (
-                                <Box sx={{ flex: 1, minWidth: 0 }}>
-                                    <PdfPreview doc={previewDoc} isDark={isDark} />
+                    {stage === 'reading' && <ReadingScreen progress={progress} onStop={handleStop} />}
+                    {stage === 'result' && statement && (
+                        <>
+                            <ResultHead statement={statement} busy={exporting} onExport={handleExport} />
+                            <Box
+                                sx={{
+                                    display: 'grid',
+                                    gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: 'minmax(0, 536fr) minmax(0, 736fr)' },
+                                    alignItems: 'start',
+                                    gap: 3,
+                                    px: { xs: 2, sm: 4 },
+                                    py: 3,
+                                }}
+                            >
+                                <Box sx={{ display: { lg: 'contents' } }}>
+                                    <Button variant="outlined" aria-expanded={showPages} onClick={handleShowPages} sx={{ display: { lg: 'none' }, mb: showPages ? 2 : 0 }}>
+                                        {showPages ? 'Hide the statement' : 'Show the statement'}
+                                    </Button>
+                                    <Box sx={{ display: { xs: showPages ? 'block' : 'none', lg: 'contents' } }}>
+                                        {doc && <StatementPane doc={doc} />}
+                                    </Box>
                                 </Box>
-                            )}
-                            {statement && (
-                                <Box sx={{ flex: 1, minWidth: 0 }}>
+                                <Box sx={{ minWidth: 0 }}>
+                                    <ColumnPanel
+                                        // A new reading decides afresh whether the panel starts open.
+                                        key={byServer ? 'server' : 'device'}
+                                        statement={statement}
+                                        busy={false}
+                                        onInterpret={handleInterpret}
+                                        onReadAsPictures={() => handleRead(true)}
+                                        onSaveReport={handleSaveReport}
+                                        onUseServer={handleUseServer}
+                                        onReadAgain={() => handleRead(false)}
+                                    />
                                     <TransactionTable
                                         statement={statement}
-                                        isDark={isDark}
                                         onChange={(rows) => setStatement(withRows(statement, rows))}
                                     />
                                 </Box>
-                            )}
-                        </Box>
+                            </Box>
+                        </>
                     )}
+                </Box>
 
-                    {!file && <EmptyState isDark={isDark} />}
-                </Container>
+                <AppFooter stats={stats} />
 
-                <PasswordDialog
-                    open={passwordDialogOpen}
-                    password={pdfPassword}
-                    error={passwordError}
-                    busy={extracting || previewLoading}
-                    onClose={dismissPasswordDialog}
-                    onPasswordChange={(val) => {
-                        setPdfPassword(val)
-                        setPasswordError('')
-                    }}
-                    onSubmit={handlePasswordSubmit}
-                />
-
-                <Snackbar
-                    open={snackbar.open}
-                    autoHideDuration={4000}
-                    onClose={() => setSnackbar({ ...snackbar, open: false })}
-                    message={snackbar.message}
-                    anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-                    className="google-snackbar"
-                />
-
-                <AppFooter stats={stats} isDark={isDark} />
+                {dragging && (
+                    <Box
+                        aria-hidden="true"
+                        sx={{
+                            position: 'fixed',
+                            inset: 12,
+                            zIndex: 10,
+                            display: 'grid',
+                            placeItems: 'center',
+                            pointerEvents: 'none',
+                            border: '3px dashed',
+                            borderColor: 'primary.main',
+                            borderRadius: 1,
+                            bgcolor: 'tone.selected',
+                            fontFamily: DISPLAY,
+                            fontSize: '2rem',
+                            fontWeight: 600,
+                        }}
+                    >
+                        Drop the PDF to read it
+                    </Box>
+                )}
             </Box>
         </ThemeProvider>
     )

@@ -13,11 +13,13 @@ interface EditableCellProps {
     /** What editing starts from. */
     text: string
     align?: 'left' | 'right'
+    /** Shows only this many lines until the field is opened. */
+    lines?: number
     /** Returns a message when the typed text cannot be used. */
     onSave: (text: string) => string | null
 }
 
-export default function EditableCell({ label, shown, text, align = 'left', onSave }: EditableCellProps) {
+export default function EditableCell({ label, shown, text, align = 'left', lines, onSave }: EditableCellProps) {
     const [draft, setDraft] = useState<string | null>(null)
     const [problem, setProblem] = useState<string | null>(null)
     // Closing the field also blurs it, which must not save a second time.
@@ -48,6 +50,7 @@ export default function EditableCell({ label, shown, text, align = 'left', onSav
                     display: 'block',
                     width: '100%',
                     minHeight: '1.5em',
+                    verticalAlign: 'top',
                     font: 'inherit',
                     color: 'inherit',
                     textAlign: align,
@@ -55,7 +58,17 @@ export default function EditableCell({ label, shown, text, align = 'left', onSav
                     '&:hover, &.Mui-focusVisible': { outline: '1px solid', outlineColor: 'primary.main', outlineOffset: 3 },
                 }}
             >
-                {shown}
+                {lines ? (
+                    <Box
+                        component="span"
+                        title={shown}
+                        sx={{ display: '-webkit-box', WebkitBoxOrient: 'vertical', WebkitLineClamp: lines, overflow: 'hidden' }}
+                    >
+                        {shown}
+                    </Box>
+                ) : (
+                    shown
+                )}
             </ButtonBase>
         )
     }

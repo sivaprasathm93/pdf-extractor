@@ -12,17 +12,13 @@ export interface ServerRow {
     balance: string
 }
 
-/** Progress of a reading, shown under the buttons */
+/** Progress of a reading */
 export interface Progress {
     message: string
-    /** 0 to 1 */
-    done: number
-}
-
-/** Snackbar notification state */
-export interface SnackbarState {
-    open: boolean
-    message: string
+    /** 0 to 1, or null when nobody can tell */
+    done: number | null
+    /** The page is read as a picture, which takes longer */
+    scan?: boolean
 }
 
 /**

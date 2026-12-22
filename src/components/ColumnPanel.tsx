@@ -26,21 +26,21 @@ const ROLE_NAMES: [Role, string][] = [
 interface ColumnPanelProps {
     statement: Statement
     busy: boolean
-    isDark: boolean
     onInterpret: (options: ParseOptions) => void
     onReadAsPictures: () => void
     onSaveReport: () => void
     onUseServer: () => void
+    onReadAgain: () => void
 }
 
 export default function ColumnPanel({
     statement,
     busy,
-    isDark,
     onInterpret,
     onReadAsPictures,
     onSaveReport,
     onUseServer,
+    onReadAgain,
 }: ColumnPanelProps) {
     const { pages, options, result } = statement
     const { columns, transactions } = result
@@ -59,7 +59,7 @@ export default function ColumnPanel({
         onInterpret({ ...options, roles })
     }
 
-    const select = { size: 'small', select: true, slotProps: { select: { native: true } }, sx: { minWidth: 190 } } as const
+    const select = { select: true, slotProps: { select: { native: true } }, sx: { minWidth: 190 } } as const
 
     return (
         <>
@@ -76,7 +76,7 @@ export default function ColumnPanel({
                 disableGutters
                 expanded={open}
                 onChange={(_, expanded) => setChosen(expanded)}
-                sx={{ mb: 2, borderRadius: '8px', border: `1px solid ${isDark ? '#3c4043' : '#e8eaed'}`, '&::before': { display: 'none' } }}
+                sx={{ mb: 2, borderRadius: '8px', border: '1px solid', borderColor: 'tone.line', '&::before': { display: 'none' } }}
             >
                 <AccordionSummary expandIcon={<ExpandMoreRoundedIcon />}>
                     <Typography variant="subtitle2">Something read wrongly?</Typography>
@@ -107,22 +107,22 @@ export default function ColumnPanel({
                                 </TextField>
                             </Box>
                             <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
-                                <Button variant="outlined" size="small" disabled={busy} onClick={() => onInterpret({})}>
+                                <Button variant="outlined" disabled={busy} onClick={() => onInterpret({})}>
                                     Undo all my changes
                                 </Button>
                                 {pages.some((p) => !p.ocr) && (
-                                    <Button variant="outlined" size="small" disabled={busy} onClick={onReadAsPictures}>
+                                    <Button variant="outlined" disabled={busy} onClick={onReadAsPictures}>
                                         Read the pages as pictures
                                     </Button>
                                 )}
-                                <Button variant="outlined" size="small" onClick={onSaveReport}>Save a layout report</Button>
+                                <Button variant="outlined" onClick={onSaveReport}>Save a layout report</Button>
                             </Box>
                             <Typography variant="body2" color="text.secondary">
                                 A layout report helps to fix the reader. It lists where text sits on each page, with names and
                                 numbers hidden. It is saved on this device and sent nowhere.
                             </Typography>
                             <Box>
-                                <Button variant="outlined" size="small" color="inherit" disabled={busy} onClick={onUseServer}>
+                                <Button variant="outlined" disabled={busy} onClick={onUseServer}>
                                     Upload it to the server reader
                                 </Button>
                                 <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5 }}>
@@ -133,9 +133,10 @@ export default function ColumnPanel({
                         </>
                     )}
                     {!readHere && (
-                        <Typography variant="body2" color="text.secondary">
-                            These rows came from the server. Press Extract Data to read the file on this device again.
-                        </Typography>
+                        <Box>
+                            <Typography variant="body2" sx={{ mb: 1 }}>These rows came from the server.</Typography>
+                            <Button variant="outlined" onClick={onReadAgain}>Read on this device again</Button>
+                        </Box>
                     )}
                 </AccordionDetails>
             </Accordion>

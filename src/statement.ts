@@ -7,6 +7,7 @@ import { parseAmount } from './engine/amounts'
 import { detectDateOrder, parseDate, resolveDate } from './engine/dates'
 import { parseStatement } from './engine/parse'
 import { recheck } from './engine/recheck'
+import { fromUnits, toUnits } from './engine/reconcile'
 import type { PageWords, ParseOptions, StatementResult, Transaction } from './engine/types'
 import type { ServerRow } from './types'
 
@@ -86,7 +87,12 @@ export function verdict({ result, opening }: Statement): { text: string; detail?
     if (!rows.length) return { text: 'No transactions found', tone: 'bad' }
     if (flagged) return { text: `${flagged} of ${rows.length} rows ${flagged === 1 ? 'needs' : 'need'} checking`, tone: 'bad' }
     if (proved === rows.length) return { text: `All ${rows.length} rows add up`, tone: 'good' }
-    if (!proved) return { text: `${rows.length} rows, with no balance to check them against`, tone: 'neutral' }
+    if (!proved)
+        return {
+            text: `${rows.length} rows, not checked`,
+            detail: 'The statement prints no balance or totals that these rows could be compared with.',
+            tone: 'neutral',
+        }
     return {
         text: `${proved} of ${rows.length} rows add up`,
         detail: proved === rows.length - 1 && opening === null ? 'The oldest row has no earlier balance to compare with.' : undefined,
@@ -95,22 +101,41 @@ export function verdict({ result, opening }: Statement): { text: string; detail?
 }
 
 const moneyFormat = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 3 })
+const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
 export const formatMoney = (n: number) => moneyFormat.format(n)
+export const formatDay = (iso: string) => dayFormat.format(new Date(`${iso}T00:00:00Z`))
 export const formatDate = (iso: string) => dateFormat.format(new Date(`${iso}T00:00:00Z`))
 
-/** Period, totals and balances, as label and value pairs. */
-export function facts({ result }: Statement): [string, string][] {
-    const rows = result.transactions
+export interface Term {
+    sign: '' | '+' | '−' | '='
+    label: string
+    value: number
+}
+
+/** Opening, money in, money out and closing. Signs appear only when the sum is true. */
+export function terms({ result }: Statement): Term[] {
+    const { transactions: rows, openingBalance: opening, closingBalance: closing, liability } = result
     if (!rows.length) return []
-    const dates = rows.map((t) => t.date).filter((d) => d !== null).sort()
     // Summed in thousandths, so that adding many amounts cannot drift.
-    const sum = (key: 'debit' | 'credit') => rows.reduce((total, t) => total + Math.round((t[key] ?? 0) * 1000), 0) / 1000
-    const list: [string, string][] = []
-    if (dates.length) list.push(['Period', `${formatDate(dates[0])} to ${formatDate(dates.at(-1)!)}`])
-    if (result.openingBalance !== null) list.push(['Opening', formatMoney(result.openingBalance)])
-    list.push(['Money in', formatMoney(sum('credit'))], ['Money out', formatMoney(sum('debit'))])
-    if (result.closingBalance !== null) list.push(['Closing', formatMoney(result.closingBalance)])
-    return list
+    const sum = (key: 'debit' | 'credit') => rows.reduce((total, t) => total + toUnits(t[key] ?? 0), 0)
+    const [into, out] = [sum('credit'), sum('debit')]
+    const net = liability ? out - into : into - out
+    const holds = opening !== null && closing !== null && toUnits(opening) + net === toUnits(closing)
+    const term = (sign: Term['sign'], label: string, value: number): Term => ({ sign: holds ? sign : '', label, value })
+    const flows = liability
+        ? [term('+', 'Spent', fromUnits(out)), term('−', 'Paid', fromUnits(into))]
+        : [term('+', 'Money in', fromUnits(into)), term('−', 'Money out', fromUnits(out))]
+    return [
+        ...(opening === null ? [] : [term('', liability ? 'Previous dues' : 'Opening', opening)]),
+        ...flows,
+        ...(closing === null ? [] : [term('=', liability ? 'Total due' : 'Closing', closing)]),
+    ]
+}
+
+/** First and last date, as "1 Nov 2025 to 30 Nov 2025". */
+export function period({ result }: Statement): string {
+    const dates = result.transactions.map((t) => t.date).filter((d) => d !== null).sort()
+    return dates.length ? `${formatDate(dates[0])} to ${formatDate(dates.at(-1)!)}` : ''
 }

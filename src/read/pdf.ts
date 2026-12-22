@@ -9,20 +9,23 @@ import {
 import workerUrl from 'pdfjs-dist/legacy/build/pdf.worker.min.mjs?url'
 import { itemsToWords, needsOcr, type TextItem } from '../engine/pdf-items'
 import type { PageWords } from '../engine/types'
+import type { Progress } from '../types'
 
 const vendor = new URL(`${import.meta.env.BASE_URL}vendor/`, location.href).href
 
 export interface ReadOptions {
-    password?: string
-    onProgress: (message: string, done: number, total: number) => void
+    onProgress: (progress: Progress) => void
+    /** Stops the reading. The promise then rejects with the signal's reason. */
+    signal: AbortSignal
     /** Reads every page as a picture, even if it has its own text. */
     forceOcr?: boolean
 }
 
 /** The file is locked. `wrong` tells a rejected password from a missing one. */
 export class PasswordNeeded extends Error {
+    name = 'PasswordNeeded'
     constructor(readonly wrong: boolean) {
-        super(wrong ? 'Incorrect password. Please try again.' : 'This PDF is password-protected. Please enter the password.')
+        super(wrong ? 'The password is wrong.' : 'The PDF is locked.')
     }
 }
 
@@ -71,20 +74,13 @@ export async function openPdf(data: ArrayBuffer, password = ''): Promise<PDFDocu
 
 export const closePdf = (doc: PDFDocumentProxy) => doc.loadingTask.destroy()
 
-export async function readPdf(data: ArrayBuffer, options: ReadOptions): Promise<PageWords[]> {
-    const doc = await openPdf(data, options.password)
-    try {
-        return await readPages(doc, options)
-    } finally {
-        await closePdf(doc)
-    }
-}
-
-async function readPages(doc: PDFDocumentProxy, { onProgress, forceOcr }: ReadOptions): Promise<PageWords[]> {
+/** Reads the words of every page. Pages without usable text are read as pictures. */
+export async function readPages(doc: PDFDocumentProxy, { onProgress, signal, forceOcr }: ReadOptions): Promise<PageWords[]> {
     const pages: PageWords[] = []
     const pictures: number[] = []
     for (let n = 1; n <= doc.numPages; n++) {
-        onProgress(`Reading page ${n} of ${doc.numPages}`, n - 1, doc.numPages)
+        signal.throwIfAborted()
+        onProgress({ message: `Reading page ${n} of ${doc.numPages}`, done: (n - 1) / doc.numPages })
         const page = await doc.getPage(n)
         const content = await page.getTextContent()
         const styles = content.styles as unknown as Record<string, { fontFamily: string }>
@@ -97,23 +93,38 @@ async function readPages(doc: PDFDocumentProxy, { onProgress, forceOcr }: ReadOp
         if (forceOcr || (needsOcr(read.words) && (await hasContent(page)))) pictures.push(n)
         page.cleanup()
     }
-
-    if (pictures.length) {
-        onProgress('Loading the text recognition engine', 0, pictures.length)
-        const { startOcr } = await import('./ocr')
-        const ocr = await startOcr(`${vendor}tesseract`)
-        try {
-            for (const [i, n] of pictures.entries()) {
-                onProgress(`Recognising text on scanned page ${n}`, i, pictures.length)
-                const page = await doc.getPage(n)
-                pages[n - 1] = { page: n, ...(await ocr.read(page)), ocr: true }
-                page.cleanup()
-            }
-        } finally {
-            await ocr.stop()
-        }
-    }
+    signal.throwIfAborted()
+    if (pictures.length) await readPictures(doc, pages, pictures, onProgress, signal)
     return pages
+}
+
+async function readPictures(
+    doc: PDFDocumentProxy,
+    pages: PageWords[],
+    pictures: number[],
+    onProgress: ReadOptions['onProgress'],
+    signal: AbortSignal,
+) {
+    onProgress({ message: 'Getting ready to read the scan', done: null, scan: true })
+    // A stopped Tesseract worker never answers, so waiting for it alone would hang for good.
+    const stopped = new Promise<never>((_, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+    )
+    stopped.catch(() => {})
+    const { startOcr } = await import('./ocr')
+    const starting = startOcr(`${vendor}tesseract`)
+    try {
+        const ocr = await Promise.race([starting, stopped])
+        for (const [i, n] of pictures.entries()) {
+            signal.throwIfAborted()
+            onProgress({ message: `Reading page ${n} of ${doc.numPages}`, done: i ? i / pictures.length : null, scan: true })
+            const page = await doc.getPage(n)
+            pages[n - 1] = { page: n, ...(await Promise.race([ocr.read(page), stopped])), ocr: true }
+            page.cleanup()
+        }
+    } finally {
+        void starting.then((ocr) => ocr.stop(), () => {})
+    }
 }
 
 /** Skips OCR on pages that are simply blank. */
