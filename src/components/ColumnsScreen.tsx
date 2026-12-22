@@ -5,7 +5,7 @@
 import { Box, Button, FormControl, FormControlLabel, FormLabel, NativeSelect, Radio, RadioGroup, Typography } from '@mui/material'
 import { useEffect, useRef } from 'react'
 import type { DateOrder, Role } from '../engine/types'
-import { formatDayInFull, unclearDate, verdict, type Statement } from '../statement'
+import { formatDayInFull, unclearDate, verdict } from '../statement'
 import OtherWays, { type OtherWaysProps } from './OtherWays'
 
 export const ROLE_NAMES: Record<Role, string> = {
