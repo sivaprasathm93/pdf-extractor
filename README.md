@@ -37,6 +37,7 @@ If the table looks wrong, press **Columns are wrong?** and say what each column 
 
 [Supported banks](#supported-banks) · [Architecture](#architecture) ·
 [Project structure](#project-structure) · [Getting started](#getting-started) ·
+[Usage numbers](#usage-numbers) ·
 [Security and privacy](#security--privacy) · [Deployment](#deployment) ·
 [Adding a bank](#adding-support-for-a-new-bank) · [Troubleshooting](#troubleshooting) ·
 [Author](#author)
@@ -126,7 +127,7 @@ sequenceDiagram
 pdf-extractor/
 ├── backend/
 │   ├── app.py              # Flask API server & parsing logic
-│   ├── analytics.py        # SQLite event counters
+│   ├── analytics.py        # Event counters, in Postgres or SQLite
 │   ├── test_api.py         # API smoke tests (no pytest needed)
 │   └── requirements.txt    # Python dependencies
 ├── src/
@@ -147,6 +148,7 @@ pdf-extractor/
 │   │   ├── TransactionTable.tsx # Editable table, or a list of entries when narrow
 │   │   ├── EditableCell.tsx # A value that can be corrected in place
 │   │   ├── ColumnsScreen.tsx # What each printed column holds
+│   │   ├── StatsScreen.tsx  # Usage numbers for the owner, at #stats
 │   │   └── OtherWays.tsx    # Read as pictures, layout report, server reader
 │   ├── engine/             # Reads tables from positioned words (no browser or React code)
 │   ├── read/               # pdf.js and Tesseract, both started from this site's own files
@@ -225,7 +227,7 @@ Open **http://localhost:5173** in your browser. The frontend calls
 ### Testing
 
 ```bash
-npm test            # backend API smoke tests (24 checks, no pytest required)
+npm test            # backend API smoke tests (32 checks, no pytest required)
 npm run test:engine # reads the made-up statements and 600 random table layouts, and
                     # damages one figure at a time to see if the right correction is offered
 npm run build && npm run test:browser # clicks through the built app in Edge or Chrome
@@ -241,7 +243,8 @@ real endpoints through Flask's test client — password handling, preview isolat
 path-traversal rejection, upload validation and the 413 limit, Excel export, the
 text-fallback parser, debug-endpoint gating, and analytics auth. It writes to a
 throwaway analytics DB, so running it does not disturb the real counters. Run it
-after any change to `app.py`.
+after any change to `app.py`. To run it on Postgres, set `TEST_DATABASE_URL` to an
+**empty** database and install the requirements first.
 
 ### API Endpoints
 
@@ -254,7 +257,8 @@ after any change to `app.py`.
 | `POST` | `/api/debug` | Raw PDF table/text dump; **404 unless `ENABLE_DEBUG_ENDPOINT` is set** |
 | `GET`  | `/health` | Keep-alive health check |
 | `POST` | `/api/track` | Record an analytics event; responds with the updated totals |
-| `GET`  | `/api/analytics` | Aggregate analytics counts |
+| `GET`  | `/api/analytics` | The footer's totals |
+| `GET`  | `/api/analytics/summary?days=30` | Every count per day (requires `ANALYTICS_TOKEN` bearer auth) |
 | `GET`  | `/api/analytics/events` | Recent events (requires `ANALYTICS_TOKEN` bearer auth) |
 
 Both upload routes answer a locked PDF with **HTTP 200** and
@@ -267,7 +271,8 @@ else carries `{"error": "…"}` with a 4xx/5xx status.
 | Variable | Purpose |
 |----------|---------|
 | `ALLOWED_ORIGINS` | Comma-separated CORS allowlist for the API. Unset = allow all (dev only — set this in production). |
-| `ANALYTICS_TOKEN` | Bearer token for `/api/analytics/events`. Unset = endpoint disabled. |
+| `ANALYTICS_TOKEN` | Key for the usage page, `/api/analytics/summary` and `/api/analytics/events`. Unset = all three closed. |
+| `DATABASE_URL` | Postgres address that keeps the counters. Unset = a local SQLite file, lost when the host wipes its disk. |
 | `ENABLE_DEBUG_ENDPOINT` | Set to `1`/`true` to enable `POST /api/debug`. Unset = endpoint returns 404. Leave off in production: it returns raw statement contents. |
 
 ## Tech Stack
@@ -281,6 +286,25 @@ else carries `{"error": "…"}` with a 4xx/5xx status.
 | Excel Export | Own writer with fflate in the browser; openpyxl on the server |
 | HTTP Client | Axios |
 
+## Usage Numbers
+
+Open the app with `#stats` at the end of its address and enter your `ANALYTICS_TOKEN`.
+The page shows visitors, visits, statements read and files saved per day, and how
+readings ended: rows that added up, rows in doubt, no table found, or a file that could
+not be read.
+
+The app sends event names from a fixed list (`EVENT_TYPES` in `backend/analytics.py`)
+and nothing else: no file name, bank, amount or number of rows. Keep it that way when
+adding an event.
+
+**To set it up** on the server (Render → your service → Environment):
+
+1. Set `ANALYTICS_TOKEN` to a long random text. It is the key to the page.
+2. Create a Postgres database and set `DATABASE_URL` to its connection string. Without it
+   the numbers are lost whenever a free Render server restarts or sleeps. Render's own free
+   Postgres expires after 30 days; [Neon](https://neon.com/pricing)'s free plan
+   has no end date (checked December 2026).
+
 ## Security & Privacy
 
 Bank statements are sensitive, so the data handling rules are deliberately strict:
@@ -290,9 +314,9 @@ Bank statements are sensitive, so the data handling rules are deliberately stric
 - **The browser enforces it.** The built page carries a Content-Security-Policy
   (`vite.config.ts`) that lets it connect only to itself and the API in
   `VITE_API_URL`. The workers that hold the statement are under the same policy.
-- **What does go out:** the counters send an event name such as `extract_click`,
-  and the API logs the visitor's IP address with it. Nothing else: the fonts come
-  with the app.
+- **What does go out:** the counters send an event name such as `extract_click` or
+  `read_ok`, and the API stores the visitor's IP address and browser name with it, until
+  you delete them. Nothing else: the fonts come with the app.
 - **Uploading is a separate, labelled button.** The points below on uploads,
   previews and decryption apply only to files sent with it, or by other API clients.
 - **Uploads are isolated per request.** Each upload gets a random 32-character
@@ -309,9 +333,9 @@ Bank statements are sensitive, so the data handling rules are deliberately stric
   only so the browser can render the preview; the password itself is never stored.
 - **Set `ALLOWED_ORIGINS` in production.** Left unset, CORS allows every origin —
   fine for local development, wrong for a deployed API.
-- **`/api/analytics/events` is closed by default.** It returns visitor IP
-  addresses, so it requires a bearer token and is disabled entirely unless
-  `ANALYTICS_TOKEN` is set.
+- **`/api/analytics/events` and `/summary` are closed by default.** The first returns
+  visitor IP addresses, so both require a bearer token and are disabled entirely
+  unless `ANALYTICS_TOKEN` is set.
 - **`/api/debug` is closed by default.** It echoes raw statement text, which is
   exactly the data the rest of the app is careful with. It only answers when
   `ENABLE_DEBUG_ENDPOINT` is set — use it locally, never in production.
@@ -322,11 +346,11 @@ Bank statements are sensitive, so the data handling rules are deliberately stric
 
 Known limitations, stated plainly:
 
-- `POST /api/track` is unauthenticated, so the footer counters can be inflated by
-  anyone. They are decoration, not measurement.
-- Analytics live in a local SQLite file, so the counters are per-instance and are
-  wiped by any host with an ephemeral filesystem — including Render's free tier,
-  which resets them on every deploy.
+- `POST /api/track` is unauthenticated, so anyone can inflate the counters. Treat them
+  as a rough guide.
+- Without `DATABASE_URL` the counters live in a local SQLite file, which is wiped by any
+  host with an ephemeral filesystem. Render's free tier does that on every deploy,
+  restart and sleep.
 
 ## Deployment
 
@@ -339,8 +363,8 @@ Set these in the respective dashboards:
 
 - **Vercel** — `VITE_API_URL`, pointing at the deployed Render API (e.g.
   `https://pdf-extractor-api.onrender.com/api`).
-- **Render** — `ALLOWED_ORIGINS` set to your Vercel URL, and `ANALYTICS_TOKEN`
-  if you want to read the events endpoint.
+- **Render** — `ALLOWED_ORIGINS` set to your Vercel URL, and `ANALYTICS_TOKEN` and
+  `DATABASE_URL` for the [usage numbers](#usage-numbers).
 
 Note that Render's free tier spins the service down when idle, so the first
 request after a pause is slow. `GET /health` exists for uptime pingers to keep it warm.
@@ -394,7 +418,8 @@ fix the engine until it passes.
 | `tsc` reports missing React types | Run `npm install` — `@types/react` and `@types/react-dom` are dev dependencies. |
 | "File is too large. The limit is 50 MB." | Uploads are capped by `MAX_UPLOAD_MB` in `app.py`. |
 | The footer shows no counters | The backend is not running or cannot be reached. Everything else still works. |
-| Footer counters reset to zero | The analytics DB is a local file and the host wiped it (normal on Render's free tier after a deploy). |
+| Footer counters reset to zero | The counters are in a local file and the host wiped it. Set `DATABASE_URL`. |
+| `#stats` says the server did not answer | The server is down, runs an older version, or `ALLOWED_ORIGINS` does not include the app's address. |
 
 ## Author
 

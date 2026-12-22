@@ -70,11 +70,12 @@ pdf-extractor/
 │       ├── TransactionTable.tsx  ← The data table with all transactions
 │       ├── EditableCell.tsx      ← A value you can click and correct
 │       ├── ColumnsScreen.tsx     ← "What is in each column?"
+│       ├── StatsScreen.tsx       ← Usage numbers for the owner
 │       └── OtherWays.tsx         ← What else to try when the table is wrong
 │
 ├── backend/                      ← Backend code (Python)
 │   ├── app.py                    ← Flask server + PDF parsing logic
-│   ├── analytics.py              ← Counts visits/extracts/exports in a SQLite file
+│   ├── analytics.py              ← Counts visits, readings and exports
 │   ├── test_api.py               ← Tests that hit the real API endpoints
 │   └── requirements.txt          ← Python packages needed
 │
@@ -419,7 +420,8 @@ Old files are deleted after 30 minutes, so nothing lingers on the server.
 
 ### How the Visit Counters Work
 
-The numbers in the footer come from a tiny SQLite database (`analytics.py`):
+The numbers in the footer come from a small database (`analytics.py`). It is Postgres when
+`DATABASE_URL` is set, and a local SQLite file otherwise:
 
 ```python
 # The frontend posts an event name when something happens
@@ -433,14 +435,15 @@ INSERT INTO events (event_type, timestamp, ip_address, user_agent) VALUES (...)
 # → { "success": true, "stats": { "page_visit": 42, "extract_click": 17, ... } }
 ```
 
-Only four event names are accepted (`page_visit`, `extract_click`,
-`export_click`, `preview_click`) so nobody can stuff arbitrary rows into the
-database. The raw event list — which includes IP addresses — sits behind
+Only the names in `EVENT_TYPES` are accepted, so nobody can stuff arbitrary rows into
+the database, and no event can carry anything from a statement. The footer shows a few
+totals. How readings ended (`read_ok`, `read_doubt` and so on) is only on the owner's
+page, `StatsScreen.tsx`, opened with `#stats` and a key. The raw event list — which includes IP addresses — sits behind
 `/api/analytics/events` and needs a secret token, so it isn't public.
 
 Two honest caveats: `/api/track` needs no token, so the counters are decoration
-rather than real measurement; and the database is one local file, so a host that
-wipes the filesystem on deploy (like Render's free tier) resets them to zero.
+rather than real measurement; and without `DATABASE_URL` the database is one local file,
+so a host that wipes the filesystem (like Render's free tier) resets them to zero.
 
 ---
 

@@ -64,7 +64,5 @@ Implement an LLM-based agent that automatically analyzes and updates bank parsin
 
 ### Known limitations worth fixing
 - **Counters are inflatable.** `POST /api/track` has no auth or rate limit
-- **Counters are not durable.** SQLite in a local file; Render's free tier wipes
-  it on every deploy. Needs a hosted DB to survive
 - **Previews are instance-local.** Uploads live in the machine's temp directory,
   so scaling the backend past one instance would break `/api/preview/<id>`

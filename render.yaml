@@ -11,7 +11,11 @@ services:
       # Unset = CORS allows all origins (dev fallback).
       - key: ALLOWED_ORIGINS
         sync: false
-      # Bearer token protecting /api/analytics/events (visitor IPs).
-      # Unset = endpoint disabled.
+      # Key for the usage page (#stats) and the list of events with visitor IPs.
+      # Unset = both closed.
       - key: ANALYTICS_TOKEN
+        sync: false
+      # Postgres address that keeps the counters.
+      # Unset = a local file, lost whenever a free server restarts.
+      - key: DATABASE_URL
         sync: false

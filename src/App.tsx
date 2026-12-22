@@ -6,7 +6,7 @@
  * unless the user presses the button that uploads the file to its reader.
  */
 
-import { useState, useMemo, useEffect, useRef, type ChangeEvent, type DragEvent } from 'react'
+import { lazy, Suspense, useState, useMemo, useEffect, useRef, type ChangeEvent, type DragEvent } from 'react'
 import { Alert, Box, Button, CssBaseline, ThemeProvider, useMediaQuery } from '@mui/material'
 import axios from 'axios'
 import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
@@ -35,6 +35,10 @@ import TransactionTable from './components/TransactionTable'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api'
 
+/** The owner's page. main.tsx reloads when this part of the address changes. */
+const SHOW_STATS = location.hash === '#stats'
+const StatsScreen = lazy(() => import('./components/StatsScreen'))
+
 /** Loaded with the first file, so the page itself opens quickly. */
 const loadReader = () => import('./read/pdf')
 
@@ -53,6 +57,12 @@ function explain(error: unknown): string {
     if (name === 'InvalidPDFException') return 'This is not a readable PDF. Download the statement again from your bank and retry.'
     if (error instanceof RangeError) return 'The file is too large for this browser tab. Split it into smaller PDFs and retry.'
     return `The PDF could not be read (${message}).`
+}
+
+/** How a reading ended, as a name only. */
+function outcomeOf(statement: Statement): TrackedEvent {
+    if (!statement.result.transactions.length) return 'read_none'
+    return ({ good: 'read_ok', bad: 'read_doubt', neutral: 'read_unchecked' } as const)[verdict(statement).tone]
 }
 
 type Stage = 'start' | 'locked' | 'reading' | 'result'
@@ -94,7 +104,8 @@ export default function App() {
     const hasTrackedVisit = useRef(false)
 
     useEffect(() => {
-        if (hasTrackedVisit.current) return
+        // The owner looking at the numbers should not change them.
+        if (SHOW_STATS || hasTrackedVisit.current) return
         hasTrackedVisit.current = true
         trackEvent('page_visit')
     }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -181,8 +192,11 @@ export default function App() {
             onProgress: (step) => { if (!signal.aborted) setProgress(step) },
         })
         signal.throwIfAborted()
-        if (again) correct(interpret(pages), again.done)
-        else showStatement(interpret(pages))
+        const read = interpret(pages)
+        trackEvent(outcomeOf(read))
+        if (pages.some((p) => p.ocr)) trackEvent('scan')
+        if (again) correct(read, again.done)
+        else showStatement(read)
         setColumnsOpen(false)
         setStage('result')
     }
@@ -199,9 +213,11 @@ export default function App() {
         } catch (err) {
             if (signal.aborted) return
             if (err instanceof Error && err.name === 'PasswordNeeded') {
+                if (!typed) trackEvent('locked')
                 setPasswordWrong(typed !== '')
                 setStage('locked')
             } else {
+                trackEvent('read_failed')
                 changeFile(null)
                 setError(explain(err))
             }
@@ -261,6 +277,7 @@ export default function App() {
     const handleUseServer = () =>
         readAgain(async (signal) => {
             if (!file) return
+            trackEvent('upload_click')
             setUploaded(true)
             setProgress({ message: 'Waiting for the server reader', done: null })
             setStage('reading')
@@ -393,7 +410,10 @@ export default function App() {
         onSaveReport: handleSaveReport,
         onUseServer: handleUseServer,
     }
-    const openColumns = () => setColumnsOpen(true)
+    const openColumns = () => {
+        trackEvent('columns_open')
+        setColumnsOpen(true)
+    }
     const byServer = stage === 'result' && statement !== null && !statement.pages.length
     const noRows = !statement?.result.transactions.length
     const announcement = stage === 'reading' ? progress.message : stage === 'result' && statement ? verdict(statement).text : ''
@@ -401,7 +421,7 @@ export default function App() {
     return (
         <ThemeProvider theme={theme}>
             <CssBaseline />
-            <Box {...drop} data-drop-zone sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
+            <Box {...(SHOW_STATS ? {} : drop)} data-drop-zone sx={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column' }}>
                 <input ref={picker} type="file" hidden accept=".pdf,application/pdf" onChange={handlePicked} />
                 {/* Always in the page, because screen readers miss a region that arrives with its text. */}
                 <Box role="status" sx={HIDDEN}>{announcement}</Box>
@@ -421,7 +441,8 @@ export default function App() {
                     {error && stage !== 'start' && (
                         <Alert severity="error" onClose={() => setError('')} sx={{ borderRadius: 0 }}>{error}</Alert>
                     )}
-                    {stage === 'start' && <StartScreen error={error} onChoose={openPicker} />}
+                    {SHOW_STATS && <Suspense><StatsScreen apiUrl={API_URL} /></Suspense>}
+                    {!SHOW_STATS && stage === 'start' && <StartScreen error={error} onChoose={openPicker} />}
                     {stage === 'locked' && (
                         <LockedScreen
                             wrong={passwordWrong}
