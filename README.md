@@ -107,7 +107,7 @@ pdf-extractor/
 ├── src/
 │   ├── components/
 │   │   ├── AppHeader.tsx    # Name, open file & dark mode toggle
-│   │   ├── AppFooter.tsx    # Credits & usage counters
+│   │   ├── AppFooter.tsx    # Usage counters
 │   │   ├── StartScreen.tsx  # Choose or drop a PDF
 │   │   ├── LockedScreen.tsx # Asks for the password
 │   │   ├── ReadingScreen.tsx # Progress, with Stop

@@ -55,7 +55,7 @@ pdf-extractor/
 │   ├── index.css                 ← Global fonts, reset and the progress bar
 │   └── components/               ← Reusable UI pieces
 │       ├── AppHeader.tsx         ← Top bar with the file name + dark mode toggle
-│       ├── AppFooter.tsx         ← Credits + visit counters
+│       ├── AppFooter.tsx         ← Visit counters
 │       ├── StartScreen.tsx       ← "Choose PDF"
 │       ├── LockedScreen.tsx      ← Asks for the PDF password
 │       ├── ReadingScreen.tsx     ← Progress bar with a Stop button
