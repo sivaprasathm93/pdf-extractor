@@ -1,0 +1,406 @@
+{
+ "opening": 135371.99,
+ "rows": [
+  {
+   "date": "2025-09-13",
+   "description": "INDIAN OIL CHENNAI",
+   "debit": 140317.61,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "20:18"
+  },
+  {
+   "date": "2025-09-14",
+   "description": "AMAZON PAY INDIA PRIVA WWW.AMAZON.IN",
+   "debit": 159315.18,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "16:11"
+  },
+  {
+   "date": "2025-09-16",
+   "description": "BPPY CC PAYMENT DP0123456789",
+   "debit": null,
+   "credit": 79257.37,
+   "balance": null,
+   "page": 1,
+   "time": "00:00"
+  },
+  {
+   "date": "2025-09-17",
+   "description": "BPPY CC PAYMENT DP0123456789",
+   "debit": null,
+   "credit": 143727.09,
+   "balance": null,
+   "page": 1,
+   "time": "02:09"
+  },
+  {
+   "date": "2025-09-17",
+   "description": "AMAZON PAY INDIA PRIVA WWW.AMAZON.IN",
+   "debit": 14255.4,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "13:47"
+  },
+  {
+   "date": "2025-09-18",
+   "description": "BPPY CC PAYMENT DP0123456789",
+   "debit": null,
+   "credit": 148306.99,
+   "balance": null,
+   "page": 1,
+   "time": "01:21"
+  },
+  {
+   "date": "2025-09-20",
+   "description": "INDIAN OIL CHENNAI",
+   "debit": 38909.32,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "20:23"
+  },
+  {
+   "date": "2025-09-20",
+   "description": "AMAZON PAY INDIA PRIVA WWW.AMAZON.IN",
+   "debit": 29733.55,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "03:51"
+  },
+  {
+   "date": "2025-09-20",
+   "description": "INDIAN OIL CHENNAI",
+   "debit": 54105.72,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "17:46"
+  },
+  {
+   "date": "2025-09-21",
+   "description": "INDIAN OIL CHENNAI",
+   "debit": 162689.55,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "04:11"
+  },
+  {
+   "date": "2025-09-23",
+   "description": "SWIGGY BANGALORE",
+   "debit": 157736.37,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "07:04"
+  },
+  {
+   "date": "2025-09-23",
+   "description": "AMAZON PAY INDIA PRIVA WWW.AMAZON.IN",
+   "debit": 194922.63,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "23:04"
+  },
+  {
+   "date": "2025-09-23",
+   "description": "BPPY CC PAYMENT DP0123456789",
+   "debit": null,
+   "credit": 159878.27,
+   "balance": null,
+   "page": 1,
+   "time": "17:52"
+  },
+  {
+   "date": "2025-09-24",
+   "description": "AMAZON PAY INDIA PRIVA WWW.AMAZON.IN",
+   "debit": 114548.16,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "04:56"
+  },
+  {
+   "date": "2025-09-26",
+   "description": "INDIAN OIL CHENNAI",
+   "debit": 98024.67,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "11:28"
+  },
+  {
+   "date": "2025-09-28",
+   "description": "INDIAN OIL CHENNAI",
+   "debit": 106736.93,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "15:24"
+  },
+  {
+   "date": "2025-09-29",
+   "description": "SWIGGY BANGALORE",
+   "debit": 31343.71,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "05:45"
+  },
+  {
+   "date": "2025-10-01",
+   "description": "INDIAN OIL CHENNAI",
+   "debit": 1000.25,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "15:04"
+  },
+  {
+   "date": "2025-10-03",
+   "description": "BPPY CC PAYMENT DP0123456789",
+   "debit": null,
+   "credit": 175262.13,
+   "balance": null,
+   "page": 1,
+   "time": "07:36"
+  },
+  {
+   "date": "2025-10-05",
+   "description": "EMI RELIANCE DIGITAL CHENNAI",
+   "debit": 186776.05,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "19:07"
+  },
+  {
+   "date": "2025-10-05",
+   "description": "VITAMIN C STORE MUMBAI",
+   "debit": 57123.35,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "20:22"
+  },
+  {
+   "date": "2025-10-06",
+   "description": "EMI RELIANCE DIGITAL CHENNAI",
+   "debit": 102932.57,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "07:06"
+  },
+  {
+   "date": "2025-10-06",
+   "description": "SWIGGY BANGALORE",
+   "debit": 58440.78,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "13:23"
+  },
+  {
+   "date": "2025-10-06",
+   "description": "VITAMIN C STORE MUMBAI",
+   "debit": 12363.59,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "21:33"
+  },
+  {
+   "date": "2025-10-08",
+   "description": "AMAZON PAY INDIA PRIVA WWW.AMAZON.IN",
+   "debit": 136621.45,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "05:47"
+  },
+  {
+   "date": "2025-10-10",
+   "description": "SWIGGY BANGALORE",
+   "debit": 116352.83,
+   "credit": null,
+   "balance": null,
+   "page": 1,
+   "time": "15:32"
+  },
+  {
+   "date": "2025-10-11",
+   "description": "VITAMIN C STORE MUMBAI",
+   "debit": 82999.16,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "07:10"
+  },
+  {
+   "date": "2025-10-13",
+   "description": "SWIGGY BANGALORE",
+   "debit": 147432.25,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "13:49"
+  },
+  {
+   "date": "2025-10-15",
+   "description": "INDIAN OIL CHENNAI",
+   "debit": 19320.62,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "09:03"
+  },
+  {
+   "date": "2025-10-16",
+   "description": "VITAMIN C STORE MUMBAI",
+   "debit": 97315.79,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "01:26"
+  },
+  {
+   "date": "2025-10-16",
+   "description": "AMAZON PAY INDIA PRIVA WWW.AMAZON.IN",
+   "debit": 132430.71,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "02:55"
+  },
+  {
+   "date": "2025-10-17",
+   "description": "VITAMIN C STORE MUMBAI",
+   "debit": 49077.94,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "04:47"
+  },
+  {
+   "date": "2025-10-19",
+   "description": "INDIAN OIL CHENNAI",
+   "debit": 16626.59,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "08:08"
+  },
+  {
+   "date": "2025-10-21",
+   "description": "BPPY CC PAYMENT DP0123456789",
+   "debit": null,
+   "credit": 160798.08,
+   "balance": null,
+   "page": 2,
+   "time": "00:13"
+  },
+  {
+   "date": "2025-10-22",
+   "description": "AMAZON PAY INDIA PRIVA WWW.AMAZON.IN",
+   "debit": 123784.79,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "19:49"
+  },
+  {
+   "date": "2025-10-23",
+   "description": "INDIAN OIL CHENNAI",
+   "debit": 195048.06,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "15:19"
+  },
+  {
+   "date": "2025-10-23",
+   "description": "BPPY CC PAYMENT DP0123456789",
+   "debit": null,
+   "credit": 197488.46,
+   "balance": null,
+   "page": 2,
+   "time": "08:08"
+  },
+  {
+   "date": "2025-10-25",
+   "description": "SWIGGY BANGALORE",
+   "debit": 128350.7,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "21:08"
+  },
+  {
+   "date": "2025-10-27",
+   "description": "SWIGGY BANGALORE USD 12.50",
+   "debit": 88774.97,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "18:20"
+  },
+  {
+   "date": "2025-10-29",
+   "description": "AMAZON PAY INDIA PRIVA WWW.AMAZON.IN USD 12.50",
+   "debit": 196122.03,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "13:16"
+  },
+  {
+   "date": "2025-10-31",
+   "description": "INDIAN OIL CHENNAI USD 12.50",
+   "debit": 46527.48,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "04:09"
+  },
+  {
+   "date": "2025-10-31",
+   "description": "INDIAN OIL CHENNAI USD 12.50",
+   "debit": 31570.64,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "05:01"
+  },
+  {
+   "date": "2025-11-02",
+   "description": "INDIAN OIL CHENNAI USD 12.50",
+   "debit": 47303.35,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "02:55"
+  },
+  {
+   "date": "2025-11-02",
+   "description": "VITAMIN C STORE MUMBAI USD 12.50",
+   "debit": 94451.98,
+   "credit": null,
+   "balance": null,
+   "page": 2,
+   "time": "04:19"
+  }
+ ],
+ "extras": [
+  "Time",
+  "REWARDS"
+ ],
+ "proved": true
+}

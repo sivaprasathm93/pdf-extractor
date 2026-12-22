@@ -2,14 +2,21 @@
  * Shared TypeScript types for PDF Extractor
  */
 
-/** A single parsed transaction row */
-export interface Transaction {
+/** A row as the Flask API returns it: text, exactly as printed */
+export interface ServerRow {
     date: string
     details: string
     cheque: string
     debit: string
     credit: string
     balance: string
+}
+
+/** Progress of a reading, shown under the buttons */
+export interface Progress {
+    message: string
+    /** 0 to 1 */
+    done: number
 }
 
 /** Snackbar notification state */
@@ -27,7 +34,7 @@ export interface SnackbarState {
  */
 export interface UploadResponse {
     success?: boolean
-    data?: Transaction[]
+    data?: ServerRow[]
     count?: number
     filename?: string
     preview_url?: string

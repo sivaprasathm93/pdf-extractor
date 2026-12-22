@@ -38,3 +38,9 @@ backend/*.pdf
 
 # Analytics database (contains visitor IPs — runtime data, never commit)
 backend/analytics.db
+
+# Copied from node_modules by scripts/copy-assets.mjs
+public/vendor/
+
+# Written by tests/browser.mjs
+tests/output/

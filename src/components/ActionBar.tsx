@@ -12,6 +12,7 @@ import {
     Tooltip,
     IconButton,
     CircularProgress,
+    LinearProgress,
     Typography,
     Paper,
 } from '@mui/material'
@@ -25,6 +26,8 @@ import FileDownloadRoundedIcon from '@mui/icons-material/FileDownloadRounded'
 import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
 import CheckCircleOutlineRoundedIcon from '@mui/icons-material/CheckCircleOutlineRounded'
 
+import type { Progress } from '../types'
+
 interface ActionBarProps {
     file: File | null
     showPreview: boolean
@@ -33,12 +36,14 @@ interface ActionBarProps {
     loading: boolean
     previewLoading: boolean
     transactionCount: number
+    /** What the reader is doing right now, or null when it is idle. */
+    progress: Progress | null
     isDark: boolean
     onFileSelect: (e: ChangeEvent<HTMLInputElement>) => void
     onClear: () => void
     onTogglePreview: () => void
     onExtract: () => void
-    onExport: () => void
+    onExport: (kind: 'xlsx' | 'csv') => void
     onPasswordChange: (value: string) => void
 }
 
@@ -50,6 +55,7 @@ export default function ActionBar({
     loading,
     previewLoading,
     transactionCount,
+    progress,
     isDark,
     onFileSelect,
     onClear,
@@ -158,7 +164,7 @@ export default function ActionBar({
                     sx={outlinedBtn}
                 >
                     Import PDF
-                    <input type="file" hidden accept=".pdf" onChange={onFileSelect} />
+                    <input type="file" hidden accept=".pdf,application/pdf" onChange={onFileSelect} />
                 </Button>
 
                 {/* ② Password field */}
@@ -239,12 +245,25 @@ export default function ActionBar({
                                     ? <CircularProgress size={16} color="inherit" />
                                     : <FileDownloadRoundedIcon fontSize="small" />
                             }
-                            onClick={onExport}
+                            onClick={() => onExport('xlsx')}
                             disabled={transactionCount === 0 || loading}
                             disableElevation
                             sx={tonalBtn('green')}
                         >
                             Export Excel
+                        </Button>
+                    </span>
+                </Tooltip>
+                <Tooltip title={transactionCount === 0 ? 'Extract data first' : 'Download as .csv'}>
+                    <span>
+                        <Button
+                            variant="contained"
+                            onClick={() => onExport('csv')}
+                            disabled={transactionCount === 0 || loading}
+                            disableElevation
+                            sx={tonalBtn('green')}
+                        >
+                            CSV
                         </Button>
                     </span>
                 </Tooltip>
@@ -272,6 +291,15 @@ export default function ActionBar({
                     </Tooltip>
                 )}
             </Box>
+
+            {progress && (
+                <Box sx={{ px: 2.5, py: 1, borderTop: border }}>
+                    <Typography role="status" variant="body2" sx={{ fontSize: '0.8rem', mb: 0.5, color: 'text.secondary' }}>
+                        {progress.message}
+                    </Typography>
+                    <LinearProgress variant="determinate" value={progress.done * 100} aria-label={progress.message} />
+                </Box>
+            )}
 
             {/* ── File info strip ────────────────────────────────────── */}
             {file && (

@@ -1,0 +1,325 @@
+{
+ "opening": 9900.0,
+ "rows": [
+  {
+   "date": "2024-09-02",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 63631.34,
+   "balance": 73531.34,
+   "page": 1
+  },
+  {
+   "date": "2024-09-02",
+   "description": "Online transfer to savings",
+   "debit": 2079.62,
+   "credit": null,
+   "balance": 71451.72,
+   "page": 1
+  },
+  {
+   "date": "2024-09-02",
+   "description": "ATM WDL MG ROAD",
+   "debit": 438.81,
+   "credit": null,
+   "balance": 71012.91,
+   "page": 1
+  },
+  {
+   "date": "2024-09-04",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": null,
+   "credit": 593.47,
+   "balance": 71606.38,
+   "page": 1
+  },
+  {
+   "date": "2024-09-04",
+   "description": "Cheque deposit",
+   "debit": 174.57,
+   "credit": null,
+   "balance": 71431.81,
+   "page": 1
+  },
+  {
+   "date": "2024-09-06",
+   "description": "Refund order 77812",
+   "debit": 134.26,
+   "credit": null,
+   "balance": 71297.55,
+   "page": 1
+  },
+  {
+   "date": "2024-09-07",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 115.96,
+   "balance": 71413.51,
+   "page": 1
+  },
+  {
+   "date": "2024-09-07",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 1884.42,
+   "balance": 73297.93,
+   "page": 1
+  },
+  {
+   "date": "2024-09-08",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": 183.37,
+   "credit": null,
+   "balance": 73114.56,
+   "page": 1
+  },
+  {
+   "date": "2024-09-08",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": 783.29,
+   "credit": null,
+   "balance": 72331.27,
+   "page": 1
+  },
+  {
+   "date": "2024-09-08",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": null,
+   "credit": 433.82,
+   "balance": 72765.09,
+   "page": 1
+  },
+  {
+   "date": "2024-09-10",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 97129.78,
+   "balance": 169894.87,
+   "page": 1
+  },
+  {
+   "date": "2024-09-10",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 12546.11,
+   "balance": 182440.98,
+   "page": 1
+  },
+  {
+   "date": "2024-09-10",
+   "description": "Online transfer to savings",
+   "debit": null,
+   "credit": 919.61,
+   "balance": 183360.59,
+   "page": 1
+  },
+  {
+   "date": "2024-09-12",
+   "description": "Online transfer to savings",
+   "debit": 10088.75,
+   "credit": null,
+   "balance": 173271.84,
+   "page": 1
+  },
+  {
+   "date": "2024-09-12",
+   "description": "Refund order 77812",
+   "debit": null,
+   "credit": 977.68,
+   "balance": 174249.52,
+   "page": 1
+  },
+  {
+   "date": "2024-09-13",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": 311.36,
+   "credit": null,
+   "balance": 173938.16,
+   "page": 1
+  },
+  {
+   "date": "2024-09-15",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 685.27,
+   "credit": null,
+   "balance": 173252.89,
+   "page": 1
+  },
+  {
+   "date": "2024-09-17",
+   "description": "Online transfer to savings",
+   "debit": 480.15,
+   "credit": null,
+   "balance": 172772.74,
+   "page": 1
+  },
+  {
+   "date": "2024-09-19",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": null,
+   "credit": 64576.29,
+   "balance": 237349.03,
+   "page": 1
+  },
+  {
+   "date": "2024-09-19",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": null,
+   "credit": 75493.26,
+   "balance": 312842.29,
+   "page": 1
+  },
+  {
+   "date": "2024-09-20",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 826.11,
+   "credit": null,
+   "balance": 312016.18,
+   "page": 1
+  },
+  {
+   "date": "2024-09-20",
+   "description": "Refund order 77812",
+   "debit": 95025.32,
+   "credit": null,
+   "balance": 216990.86,
+   "page": 1
+  },
+  {
+   "date": "2024-09-20",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 12119.96,
+   "credit": null,
+   "balance": 204870.9,
+   "page": 1
+  },
+  {
+   "date": "2024-09-21",
+   "description": "IMPS-409911223344-RENT",
+   "debit": null,
+   "credit": 63573.88,
+   "balance": 268444.78,
+   "page": 1
+  },
+  {
+   "date": "2024-09-21",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 908.86,
+   "balance": 269353.64,
+   "page": 1
+  },
+  {
+   "date": "2024-09-21",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 345.66,
+   "credit": null,
+   "balance": 269007.98,
+   "page": 1
+  },
+  {
+   "date": "2024-09-21",
+   "description": "IMPS-409911223344-RENT",
+   "debit": 80.83,
+   "credit": null,
+   "balance": 268927.15,
+   "page": 1
+  },
+  {
+   "date": "2024-09-23",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 60480.44,
+   "balance": 329407.59,
+   "page": 1
+  },
+  {
+   "date": "2024-09-24",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 15527.09,
+   "credit": null,
+   "balance": 313880.5,
+   "page": 1
+  },
+  {
+   "date": "2024-09-25",
+   "description": "Coffee & Co",
+   "debit": 24910.98,
+   "credit": null,
+   "balance": 288969.52,
+   "page": 1
+  },
+  {
+   "date": "2024-09-25",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": null,
+   "credit": 46995.61,
+   "balance": 335965.13,
+   "page": 1
+  },
+  {
+   "date": "2024-09-26",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": 694.15,
+   "credit": null,
+   "balance": 335270.98,
+   "page": 1
+  },
+  {
+   "date": "2024-09-26",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": null,
+   "credit": 213.63,
+   "balance": 335484.61,
+   "page": 1
+  },
+  {
+   "date": "2024-09-27",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 94825.79,
+   "balance": 430310.4,
+   "page": 1
+  },
+  {
+   "date": "2024-09-28",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 778.16,
+   "credit": null,
+   "balance": 429532.24,
+   "page": 1
+  },
+  {
+   "date": "2024-09-30",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 74106.61,
+   "credit": null,
+   "balance": 355425.63,
+   "page": 1
+  },
+  {
+   "date": "2024-10-02",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": null,
+   "credit": 97280.31,
+   "balance": 452705.94,
+   "page": 1
+  },
+  {
+   "date": "2024-10-04",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 181.16,
+   "credit": null,
+   "balance": 452524.78,
+   "page": 1
+  },
+  {
+   "date": "2024-10-04",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": null,
+   "credit": 643.53,
+   "balance": 453168.31,
+   "page": 1
+  }
+ ]
+}

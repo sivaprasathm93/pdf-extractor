@@ -1,0 +1,169 @@
+{
+ "opening": 5000.0,
+ "rows": [
+  {
+   "date": "2024-11-02",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 79123.11,
+   "balance": 84123.11,
+   "page": 1
+  },
+  {
+   "date": "2024-11-04",
+   "description": "Coffee & Co",
+   "debit": 31980.86,
+   "credit": null,
+   "balance": 52142.25,
+   "page": 1
+  },
+  {
+   "date": "2024-11-04",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 75925.89,
+   "balance": 128068.14,
+   "page": 1
+  },
+  {
+   "date": "2024-11-04",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 8026.35,
+   "credit": null,
+   "balance": 120041.79,
+   "page": 1
+  },
+  {
+   "date": "2024-11-06",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 807.83,
+   "credit": null,
+   "balance": 119233.96,
+   "page": 1
+  },
+  {
+   "date": "2024-11-06",
+   "description": "Coffee & Co",
+   "debit": 47.73,
+   "credit": null,
+   "balance": 119186.23,
+   "page": 1
+  },
+  {
+   "date": "2024-11-07",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 428.67,
+   "credit": null,
+   "balance": 118757.56,
+   "page": 1
+  },
+  {
+   "date": "2024-11-08",
+   "description": "IMPS-409911223344-RENT",
+   "debit": 656.06,
+   "credit": null,
+   "balance": 118101.5,
+   "page": 1
+  },
+  {
+   "date": "2024-11-09",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": null,
+   "credit": 14959.22,
+   "balance": 133060.72,
+   "page": 1
+  },
+  {
+   "date": "2024-11-11",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 379.85,
+   "credit": null,
+   "balance": 132681.87,
+   "page": 1
+  },
+  {
+   "date": "2024-11-12",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": null,
+   "credit": 49805.4,
+   "balance": 182486.27,
+   "page": 1
+  },
+  {
+   "date": "2024-11-14",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 1.71,
+   "credit": null,
+   "balance": 182484.56,
+   "page": 1
+  },
+  {
+   "date": "2024-11-15",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": null,
+   "credit": 67676.74,
+   "balance": 250161.3,
+   "page": 1
+  },
+  {
+   "date": "2024-11-15",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 46260.83,
+   "balance": 296422.13,
+   "page": 1
+  },
+  {
+   "date": "2024-11-15",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": null,
+   "credit": 538.46,
+   "balance": 296960.59,
+   "page": 1
+  },
+  {
+   "date": "2024-11-15",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 79003.96,
+   "balance": 375964.55,
+   "page": 1
+  },
+  {
+   "date": "2024-11-15",
+   "description": "Coffee & Co",
+   "debit": 587.44,
+   "credit": null,
+   "balance": 375377.11,
+   "page": 1
+  },
+  {
+   "date": "2024-11-15",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": null,
+   "credit": 550.49,
+   "balance": 375927.6,
+   "page": 1
+  },
+  {
+   "date": "2024-11-15",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 354.62,
+   "balance": 376282.22,
+   "page": 1
+  },
+  {
+   "date": "2024-11-17",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 842.26,
+   "balance": 377124.48,
+   "page": 1
+  }
+ ],
+ "mismatch": [
+  9,
+  10
+ ]
+}

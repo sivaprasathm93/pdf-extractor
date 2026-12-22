@@ -41,11 +41,14 @@ Implement an LLM-based agent that automatically analyzes and updates bank parsin
 ## 📋 Other Pending Items
 
 ### Multi-page support for more banks
+- Test the browser reader with real HDFC, Kotak and HDFC card statements; so far it
+  has only seen made-up lookalikes
 - Test with SBI, ICICI, Axis statements
 - Each may have different table structures
 
 ### Batch PDF processing
-- Allow importing multiple PDFs at once
+- Allow importing multiple PDFs at once (`toXlsx()` in `src/export/xlsx.ts` already
+  takes several statements and adds a sheet for each)
 - Merge transactions across statements
 
 ### Date range filtering

@@ -1,0 +1,293 @@
+{
+ "opening": 33000.0,
+ "rows": [
+  {
+   "date": "2024-08-01",
+   "description": "UPI/408812345678/Grocery Mart REF 00000 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 486.5,
+   "balance": 33486.5,
+   "page": 1
+  },
+  {
+   "date": "2024-08-01",
+   "description": "UPI/408812345678/Grocery Mart REF 00001 TRANSFER BRANCH CODE 0042",
+   "debit": 180.36,
+   "credit": null,
+   "balance": 33306.14,
+   "page": 1
+  },
+  {
+   "date": "2024-08-02",
+   "description": "BILLPAY ELECTRICITY BOARD REF 00002 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 77023.0,
+   "balance": 110329.14,
+   "page": 1
+  },
+  {
+   "date": "2024-08-04",
+   "description": "Coffee & Co REF 00003 TRANSFER BRANCH CODE 0042",
+   "debit": 252.96,
+   "credit": null,
+   "balance": 110076.18,
+   "page": 1
+  },
+  {
+   "date": "2024-08-04",
+   "description": "Cheque deposit REF 00004 TRANSFER BRANCH CODE 0042",
+   "debit": 45756.15,
+   "credit": null,
+   "balance": 64320.03,
+   "page": 1
+  },
+  {
+   "date": "2024-08-06",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY REF 00005 TRANSFER BRANCH CODE 0042",
+   "debit": 150.06,
+   "credit": null,
+   "balance": 64169.97,
+   "page": 1
+  },
+  {
+   "date": "2024-08-07",
+   "description": "ACH D- INSURANCE CO-0099 REF 00006 TRANSFER BRANCH CODE 0042",
+   "debit": 813.86,
+   "credit": null,
+   "balance": 63356.11,
+   "page": 1
+  },
+  {
+   "date": "2024-08-07",
+   "description": "INT.PD 01-01 TO 31-03 REF 00007 TRANSFER BRANCH CODE 0042",
+   "debit": 15437.61,
+   "credit": null,
+   "balance": 47918.5,
+   "page": 1
+  },
+  {
+   "date": "2024-08-07",
+   "description": "UPI/408812345678/Grocery Mart REF 00008 TRANSFER BRANCH CODE 0042",
+   "debit": 763.23,
+   "credit": null,
+   "balance": 47155.27,
+   "page": 1
+  },
+  {
+   "date": "2024-08-08",
+   "description": "Online transfer to savings REF 00009 TRANSFER BRANCH CODE 0042",
+   "debit": 920.88,
+   "credit": null,
+   "balance": 46234.39,
+   "page": 1
+  },
+  {
+   "date": "2024-08-09",
+   "description": "IMPS-409911223344-RENT REF 00010 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 99040.4,
+   "balance": 145274.79,
+   "page": 1
+  },
+  {
+   "date": "2024-08-11",
+   "description": "Online transfer to savings REF 00011 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 468.52,
+   "balance": 145743.31,
+   "page": 1
+  },
+  {
+   "date": "2024-08-11",
+   "description": "EMI 12/36 LOAN 5521 REF 00012 TRANSFER BRANCH CODE 0042",
+   "debit": 53644.66,
+   "credit": null,
+   "balance": 92098.65,
+   "page": 1
+  },
+  {
+   "date": "2024-08-12",
+   "description": "INT.PD 01-01 TO 31-03 REF 00013 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 34159.85,
+   "balance": 126258.5,
+   "page": 1
+  },
+  {
+   "date": "2024-08-13",
+   "description": "UPI/408812345678/Grocery Mart REF 00014 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 669.19,
+   "balance": 126927.69,
+   "page": 1
+  },
+  {
+   "date": "2024-08-14",
+   "description": "IMPS-409911223344-RENT REF 00015 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 37874.86,
+   "balance": 164802.55,
+   "page": 1
+  },
+  {
+   "date": "2024-08-15",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY REF 00016 TRANSFER BRANCH CODE 0042",
+   "debit": 392.05,
+   "credit": null,
+   "balance": 164410.5,
+   "page": 1
+  },
+  {
+   "date": "2024-08-15",
+   "description": "ATM WDL MG ROAD REF 00017 TRANSFER BRANCH CODE 0042",
+   "debit": 870.23,
+   "credit": null,
+   "balance": 163540.27,
+   "page": 1
+  },
+  {
+   "date": "2024-08-16",
+   "description": "ATM WDL MG ROAD REF 00018 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 3217.54,
+   "balance": 166757.81,
+   "page": 1
+  },
+  {
+   "date": "2024-08-18",
+   "description": "BILLPAY ELECTRICITY BOARD REF 00019 TRANSFER BRANCH CODE 0042",
+   "debit": 571.95,
+   "credit": null,
+   "balance": 166185.86,
+   "page": 2
+  },
+  {
+   "date": "2024-08-19",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY REF 00020 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 548.83,
+   "balance": 166734.69,
+   "page": 2
+  },
+  {
+   "date": "2024-08-19",
+   "description": "INT.PD 01-01 TO 31-03 REF 00021 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 18871.66,
+   "balance": 185606.35,
+   "page": 2
+  },
+  {
+   "date": "2024-08-20",
+   "description": "ATM WDL MG ROAD REF 00022 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 929.22,
+   "balance": 186535.57,
+   "page": 2
+  },
+  {
+   "date": "2024-08-21",
+   "description": "ACH D- INSURANCE CO-0099 REF 00023 TRANSFER BRANCH CODE 0042",
+   "debit": 507.37,
+   "credit": null,
+   "balance": 186028.2,
+   "page": 2
+  },
+  {
+   "date": "2024-08-22",
+   "description": "Online transfer to savings REF 00024 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 1493.28,
+   "balance": 187521.48,
+   "page": 2
+  },
+  {
+   "date": "2024-08-22",
+   "description": "Cheque deposit REF 00025 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 996.33,
+   "balance": 188517.81,
+   "page": 2
+  },
+  {
+   "date": "2024-08-23",
+   "description": "BILLPAY ELECTRICITY BOARD REF 00026 TRANSFER BRANCH CODE 0042",
+   "debit": 159.53,
+   "credit": null,
+   "balance": 188358.28,
+   "page": 2
+  },
+  {
+   "date": "2024-08-24",
+   "description": "Refund order 77812 REF 00027 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 203.53,
+   "balance": 188561.81,
+   "page": 2
+  },
+  {
+   "date": "2024-08-25",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY REF 00028 TRANSFER BRANCH CODE 0042",
+   "debit": 22215.1,
+   "credit": null,
+   "balance": 166346.71,
+   "page": 2
+  },
+  {
+   "date": "2024-08-27",
+   "description": "BILLPAY ELECTRICITY BOARD REF 00029 TRANSFER BRANCH CODE 0042",
+   "debit": 95599.99,
+   "credit": null,
+   "balance": 70746.72,
+   "page": 2
+  },
+  {
+   "date": "2024-08-27",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY REF 00030 TRANSFER BRANCH CODE 0042",
+   "debit": 67.75,
+   "credit": null,
+   "balance": 70678.97,
+   "page": 2
+  },
+  {
+   "date": "2024-08-27",
+   "description": "EMI 12/36 LOAN 5521 REF 00031 TRANSFER BRANCH CODE 0042",
+   "debit": 951.45,
+   "credit": null,
+   "balance": 69727.52,
+   "page": 2
+  },
+  {
+   "date": "2024-08-28",
+   "description": "ACH D- INSURANCE CO-0099 REF 00032 TRANSFER BRANCH CODE 0042",
+   "debit": 692.9,
+   "credit": null,
+   "balance": 69034.62,
+   "page": 2
+  },
+  {
+   "date": "2024-08-30",
+   "description": "Online transfer to savings REF 00033 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 504.46,
+   "balance": 69539.08,
+   "page": 2
+  },
+  {
+   "date": "2024-08-31",
+   "description": "IMPS-409911223344-RENT REF 00034 TRANSFER BRANCH CODE 0042",
+   "debit": null,
+   "credit": 54859.89,
+   "balance": 124398.97,
+   "page": 2
+  },
+  {
+   "date": "2024-08-31",
+   "description": "Refund order 77812 REF 00035 TRANSFER BRANCH CODE 0042",
+   "debit": 71377.59,
+   "credit": null,
+   "balance": 53021.38,
+   "page": 2
+  }
+ ]
+}

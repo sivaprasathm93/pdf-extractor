@@ -9,7 +9,10 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "backend": "py -3.12 backend/app.py",
-    "test": "py -3.12 backend/test_api.py"
+    "test": "py -3.12 backend/test_api.py",
+    "test:engine": "vitest run",
+    "test:browser": "node tests/browser.mjs",
+    "fixtures": "py -3.12 tests/make_fixtures.py"
   },
   "nx": {
     "targets": {
@@ -51,24 +54,47 @@
         "options": {
           "command": "py -3.12 backend/test_api.py"
         }
+      },
+      "test:engine": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "vitest run"
+        }
+      },
+      "test:browser": {
+        "executor": "nx:run-commands",
+        "options": {
+          "command": "node tests/browser.mjs"
+        },
+        "dependsOn": [
+          "build"
+        ]
       }
     }
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^5.1.4",
     "nx": "^21.3.0",
+    "playwright-core": "^1.66.1",
     "typescript": "~5.9.3",
-    "vite": "^7.3.1"
+    "vite": "^7.3.1",
+    "vitest": "^5.1.2"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@mui/icons-material": "^7.3.8",
     "@mui/material": "^7.3.8",
+    "@tesseract.js-data/eng": "^1.0.0",
     "axios": "^1.21.1",
+    "fflate": "^0.8.4",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.2.4",
-    "react-dom": "^19.2.4"
+    "react-dom": "^19.2.4",
+    "tesseract.js": "^7.0.0",
+    "tesseract.js-core": "^7.0.0"
   }
 }

@@ -6,7 +6,7 @@ This document explains how the PDF Extractor works, step by step, in plain Engli
 
 ## 🎯 What Does This App Do?
 
-**In one sentence:** You upload a bank statement PDF, and the app reads it, pulls out all your transactions, and lets you download them as an Excel file.
+**In one sentence:** You pick a bank statement PDF, and your own browser reads it, pulls out all your transactions, and lets you download them as an Excel file. The PDF is not uploaded.
 
 ```
 Bank Statement PDF  →  App reads it  →  Table of transactions  →  Excel download
@@ -16,22 +16,24 @@ Bank Statement PDF  →  App reads it  →  Table of transactions  →  Excel do
 
 ## 🏗️ How Is the Project Organized?
 
-The app has **two parts** that talk to each other:
+The app has **two parts**. The first one does nearly all the work:
 
 ```mermaid
 graph LR
-    A[🖥️ Frontend<br/>What you see in the browser<br/>React + TypeScript] <-->|HTTP API calls| B[⚙️ Backend<br/>Does the actual PDF reading<br/>Python + Flask]
+    A[🖥️ Frontend<br/>Reads the PDF and shows the table<br/>React + TypeScript] -->|"someone clicked Extract"| B[⚙️ Backend<br/>Counts clicks, and has a spare PDF reader<br/>Python + Flask]
 ```
 
 ### Frontend (the website you see)
 - Built with **React** (a library for building UIs)
 - Written in **TypeScript** (JavaScript with type safety)
 - Uses **Material UI** for pretty buttons, tables, etc.
+- Uses **pdf.js** to open PDFs and **Tesseract** to read scanned pages
 
-### Backend (the engine behind the scenes)
+### Backend (the helper)
 - Built with **Python** and **Flask** (a simple web server)
-- Uses **PyMuPDF** to read PDF files
-- Uses **openpyxl** to create Excel files
+- Keeps the counters in the footer
+- Has an older PDF reader (**PyMuPDF** + **openpyxl**) that is used only when
+  someone presses "Upload it to the server reader"
 
 ---
 
@@ -42,7 +44,11 @@ pdf-extractor/
 │
 ├── src/                          ← Frontend code (TypeScript)
 │   ├── main.tsx                  ← Starting point: loads the App
-│   ├── App.tsx                   ← Brain: manages state, calls API
+│   ├── App.tsx                   ← Brain: manages state, starts reading and export
+│   ├── statement.ts              ← What we know about a statement + corrections
+│   ├── engine/                   ← Turns words on a page into a table
+│   ├── read/                     ← Gets the words out of the PDF (or a scan)
+│   ├── export/                   ← Writes the Excel and CSV files
 │   ├── App.css                   ← Visual styles (colors, layout)
 │   ├── theme.ts                  ← Theme colors for light/dark mode
 │   ├── types.ts                  ← Type definitions (what shape data has)
@@ -53,6 +59,8 @@ pdf-extractor/
 │       ├── ActionBar.tsx         ← Import, Preview, Extract, Export buttons
 │       ├── PdfPreview.tsx        ← Shows the PDF in the browser
 │       ├── TransactionTable.tsx  ← The data table with all transactions
+│       ├── EditableCell.tsx      ← A value you can click and correct
+│       ├── ColumnPanel.tsx       ← "Something read wrongly?" options
 │       ├── EmptyState.tsx        ← "No PDF loaded" message
 │       └── PasswordDialog.tsx    ← Pop-up asking for PDF password
 │
@@ -61,6 +69,8 @@ pdf-extractor/
 │   ├── analytics.py              ← Counts visits/extracts/exports in a SQLite file
 │   ├── test_api.py               ← Tests that hit the real API endpoints
 │   └── requirements.txt          ← Python packages needed
+│
+├── tests/                        ← Tests + made-up bank statements
 │
 ├── index.html                    ← The one HTML file that loads everything
 ├── package.json                  ← Node.js dependencies + run commands
@@ -78,29 +88,40 @@ pdf-extractor/
 sequenceDiagram
     actor User
     participant Browser as 🖥️ Frontend (React)
-    participant Server as ⚙️ Backend (Flask)
-    participant PDF as 📄 PyMuPDF
+    participant Engine as 🔎 Engine (same browser)
 
-    Note over User,PDF: Step 1: Upload
+    Note over User,Engine: Step 1: Pick a file
     User->>Browser: Clicks "Import PDF"
-    Browser->>Browser: Stores file in memory
+    Browser->>Browser: Keeps the file in memory
 
-    Note over User,PDF: Step 2: Extract
+    Note over User,Engine: Step 2: Extract
     User->>Browser: Clicks "Extract Data"
-    Browser->>Server: Sends PDF file
-    Server->>PDF: Opens and reads PDF
-    PDF->>Server: Returns raw table data
-    Server->>Server: Parses into transactions
-    Server->>Browser: Returns JSON array
-    Browser->>User: Shows data in table
+    Browser->>Browser: pdf.js lists every word and where it sits
+    Browser->>Engine: Hands over the words
+    Engine->>Engine: Finds the header, columns and rows
+    Engine->>Engine: Checks every row against the balance
+    Engine->>Browser: Returns the table
+    Browser->>User: Shows it, with doubtful rows in red
 
-    Note over User,PDF: Step 3: Export
-    User->>Browser: Clicks "Export to Excel"
-    Browser->>Server: Sends transaction data
-    Server->>Server: Creates .xlsx file
-    Server->>Browser: Returns file download
+    Note over User,Engine: Step 3: Export
+    User->>Browser: Clicks "Export Excel"
+    Browser->>Browser: Writes the .xlsx file
     Browser->>User: Downloads Excel file
 ```
+
+### How the Engine Finds the Table
+
+A PDF has no real table inside. It only says "draw this word at this spot". So
+the engine does what your eyes do:
+
+1. **Lines** — words at the same height belong to one line (`tokens.ts`)
+2. **Header** — find the line whose words mean Date, Description, Amount... (`headers.ts`)
+3. **Columns** — look for the empty vertical gaps between columns (`layout.ts`)
+4. **Rows** — a date starts a new row; text without a date continues one (`parse.ts`)
+5. **Proof** — `old balance + money in - money out` must equal the new balance (`reconcile.ts`)
+
+Step 5 is why the app can say "All 44 rows add up". Credit cards print no balance
+on each row, so there the sums are compared with the printed totals.
 
 ---
 
@@ -115,6 +136,7 @@ App.tsx (brain)
 ├── AppHeader      ← "PDF Extractor" title bar
 ├── ActionBar      ← All the buttons
 ├── PdfPreview     ← Shows the PDF
+├── ColumnPanel    ← Fix how columns were read
 ├── TransactionTable ← Shows the data
 ├── EmptyState     ← "No PDF loaded" message
 └── PasswordDialog ← Password pop-up
@@ -171,14 +193,13 @@ setFile(selectedFile)  // React re-renders to show the file name
 Types tell TypeScript what **shape** your data has. This prevents bugs:
 
 ```typescript
-// types.ts — defines what a Transaction looks like
+// engine/types.ts — part of what a Transaction looks like
 interface Transaction {
-    date: string      // "01/01/2026"
-    details: string   // "IMPS-600114982784-Name..."
-    cheque: string    // Reference number
-    debit: string     // Money going out
-    credit: string    // Money coming in
-    balance: string   // Account balance after
+    date: string | null     // "2026-01-01", or null if it could not be read
+    description: string     // "IMPS-600114982784-Name..."
+    debit: number | null    // Money going out
+    credit: number | null   // Money coming in
+    balance: number | null  // Account balance after
 }
 
 // Now TypeScript will WARN you if you try:
@@ -188,21 +209,21 @@ transaction.date // ✅ Works fine
 
 ### How API Calls Work
 
-The frontend talks to the backend using **axios** (a library for HTTP requests):
+The frontend talks to the backend using **axios** (a library for HTTP requests).
+Normally it sends only the name of what was clicked:
 
 ```typescript
-// Send PDF to backend
-const formData = new FormData()
-formData.append('file', file)     // Attach the PDF file
-formData.append('password', '123') // Attach password if needed
-
-const response = await axios.post('http://localhost:5000/api/upload', formData)
-// response.data = { success: true, data: [...transactions], count: 12 }
+axios.post(`${API_URL}/track`, { event: 'extract_click' })
 ```
+
+The PDF is sent in one place only, `handleUseServer()` in `App.tsx`, which runs
+when someone presses "Upload it to the server reader".
 
 ---
 
 ## 🐍 Backend Explained (Python / Flask)
+
+Everything in this part about PDFs describes the **server reader**, the spare one.
 
 ### What is Flask?
 
@@ -327,26 +348,22 @@ know which bank it's looking at.
 
 ### How Password-Protected PDFs Are Handled
 
-Many bank statements are locked with a password. The flow looks like this:
+Many bank statements are locked with a password. Normally pdf.js unlocks them in
+your browser, and the password goes nowhere:
 
 ```mermaid
 sequenceDiagram
     actor User
     participant FE as 🖥️ Frontend
-    participant BE as ⚙️ Backend
 
     User->>FE: Picks a locked PDF, clicks Extract
-    FE->>BE: Sends the file (no password)
-    BE->>BE: doc.is_encrypted → True
-    BE->>FE: { password_required: true }
+    FE->>FE: pdf.js says "password needed"
     FE->>User: Shows the password pop-up
     User->>FE: Types the password
-    FE->>BE: Sends the file + password
-    BE->>BE: doc.authenticate(password)
-    BE->>FE: { success: true, data: [...] }
+    FE->>FE: Opens the PDF in memory and reads it
 ```
 
-In code, the important part is that an unlocked document can be **saved as an
+The server reader handles locked files too. There, the important part is that an unlocked document can be **saved as an
 unlocked copy** — PyMuPDF drops the encryption automatically on save:
 
 ```python
@@ -356,8 +373,8 @@ if doc.is_encrypted:
 doc.save(preview_path)           # Writes a copy with NO password
 ```
 
-That copy is what the browser displays in the preview pane, because browsers
-can't render a PDF they don't have the password for.
+That copy is what `/api/preview/<id>` serves. The app's own preview does not need
+it: it draws the pages with pdf.js from the file in memory.
 
 ### Why Every Upload Gets a Random ID
 
@@ -473,18 +490,18 @@ two-thirds dead styles until it got cleaned out.
 
 ## 🚀 How to Run
 
-The app is two programs, so you need **two terminals** running at the same time.
-If you only start the frontend, every button will say "Is the backend running?"
-
 ```bash
-# Terminal 1: Start the backend (the Python engine, port 5000)
-npm run backend
-
-# Terminal 2: Start the frontend (the website, port 5173)
+# Terminal 1: Start the frontend (the website, port 5173)
 npm run dev
+
+# Terminal 2, optional: Start the backend (counters + server reader, port 5000)
+npm run backend
 
 # Open http://localhost:5173 in your browser
 ```
+
+Without the backend everything works except the footer counters and the
+"Upload it to the server reader" button.
 
 To check the backend is alive, open http://localhost:5000/health — it should
 reply `{"status": "ok"}`.
@@ -493,6 +510,7 @@ reply `{"status": "ok"}`.
 
 ```bash
 npm test            # Run the backend tests — do this after changing app.py
+npm run test:engine # Read all made-up statements — do this after changing src/engine
 npm run typecheck   # Ask TypeScript to check the frontend for mistakes
 npm run build       # Build the production version into dist/
 ```
@@ -521,9 +539,10 @@ Just once, in `backend/requirements.txt`. Render installs it from the project ro
 (`pip install -r backend/requirements.txt`, set in `render.yaml`), so there's no
 second copy to keep in sync.
 
-**Q: Where is my uploaded PDF stored?**
-In a temporary folder created when the server starts, under a random filename, and
-deleted after 30 minutes. It's never committed, never moved into the project
+**Q: Where is my PDF stored?**
+Nowhere: it stays in your browser's memory until you close the tab. Only if you
+press "Upload it to the server reader" does a copy go to the server. That one is kept in a temporary folder created when the server starts, under a random filename, and
+deleted at the first upload after 30 minutes. It's never committed, never moved into the project
 directory, and never shared between users.
 
 **Q: Can I run the tests without installing pytest?**
@@ -532,7 +551,9 @@ Flask's built-in test client. It creates its own password-protected PDF, so you
 don't need to supply a real bank statement.
 
 **Q: My bank isn't in the supported list. What do I do?**
-Start the backend with `ENABLE_DEBUG_ENDPOINT=1`, send the PDF to
+Try it: the engine does not need to know the bank. If the table is wrong, open
+"Something read wrongly?", set the columns, or save a layout report. For the
+server reader, start the backend with `ENABLE_DEBUG_ENDPOINT=1`, send the PDF to
 `POST /api/debug`, and look at what PyMuPDF extracted. If each transaction is its
 own row, you probably just need to add your bank's column header wording to
 `map_columns()` in `app.py`. The README has a step-by-step "Adding Support for a

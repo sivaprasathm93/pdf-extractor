@@ -60,11 +60,12 @@ export default function EmptyState({ isDark = false }: EmptyStateProps) {
                 sx={{
                     color: isDark ? '#9aa0a6' : '#5f6368',
                     mb: 3,
-                    maxWidth: 320,
+                    maxWidth: 380,
                     lineHeight: 1.6,
                 }}
             >
-                Import a PDF bank statement to extract and export transaction data as Excel.
+                Import a PDF bank or card statement, or drop one here, to turn its transactions into an Excel table.
+                Your statement is read on this device and is not uploaded.
             </Typography>
         </Box>
     )
