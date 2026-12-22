@@ -14,7 +14,7 @@ function fixFigure(text: string): string {
 }
 
 /** Converts recognised lines to words in PDF points and removes the tilt of the scan. */
-export function ocrToWords(lines: OcrLine[], scale: number): Word[] {
+export function ocrToWords(lines: OcrLine[], scale: number): { words: Word[]; tilt: number } {
     const slopes = lines
         .filter((l) => l.baseline.x1 - l.baseline.x0 > 100)
         .map((l) => Math.atan2(l.baseline.y1 - l.baseline.y0, l.baseline.x1 - l.baseline.x0))
@@ -23,7 +23,7 @@ export function ocrToWords(lines: OcrLine[], scale: number): Word[] {
     // Capitals and digits are about 0.7 of the font size.
     const h = median(lines.flatMap((l) => l.words.map((w) => w.bbox.y1 - w.bbox.y0))) / 0.75 / scale || 10
 
-    return lines.flatMap((line) => {
+    const words = lines.flatMap((line) => {
         const { x0, y0, x1, y1 } = line.baseline
         const slope = x1 > x0 ? (y1 - y0) / (x1 - x0) : 0
         return line.words.flatMap((w): Word[] => {
@@ -36,4 +36,5 @@ export function ocrToWords(lines: OcrLine[], scale: number): Word[] {
             return [{ text, x0: x(w.bbox.x0), x1: x(w.bbox.x1), y: (middle * sin + base * cos) / scale, h }]
         })
     })
+    return { words, tilt }
 }

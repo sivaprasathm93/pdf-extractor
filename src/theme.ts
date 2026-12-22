@@ -118,6 +118,25 @@ export const getTheme = (mode: 'light' | 'dark') => {
                     root: { '&.Mui-focusVisible': { outline: `3px solid ${colours.primary.main}`, outlineOffset: 2 } },
                 },
             },
+            MuiToggleButton: {
+                styleOverrides: {
+                    root: {
+                        minHeight: 44,
+                        padding: '0 18px',
+                        fontSize: '0.9375rem',
+                        lineHeight: 1.2,
+                        color: colours.text.primary,
+                        borderColor: colours.tone.control,
+                        backgroundColor: colours.background.paper,
+                        '&:hover': { backgroundColor: colours.tone.head },
+                        '&.Mui-selected, &.Mui-selected:hover': {
+                            fontWeight: 600,
+                            color: colours.background.paper,
+                            backgroundColor: colours.text.primary,
+                        },
+                    },
+                },
+            },
             MuiIconButton: { styleOverrides: { root: { color: colours.tone.muted, borderRadius: 6 } } },
             MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
             MuiTableCell: { styleOverrides: { root: { borderColor: colours.tone.rowLine, padding: '9px 10px' } } },

@@ -7,12 +7,13 @@
  */
 
 import { useState, useMemo, useEffect, useRef, type ChangeEvent, type DragEvent } from 'react'
-import { Alert, Box, Button, CssBaseline, ThemeProvider } from '@mui/material'
+import { Alert, Box, Button, CssBaseline, ThemeProvider, useMediaQuery } from '@mui/material'
 import axios from 'axios'
 import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 
 import { DISPLAY, getTheme } from './theme'
 import type { ParseOptions } from './engine/types'
+import { nextCheck, type Choice } from './checks'
 import { fromServer, interpret, verdict, withRows, type Statement } from './statement'
 import type { AnalyticsStats, Progress, TrackedEvent, UploadResponse } from './types'
 
@@ -22,8 +23,11 @@ import StartScreen from './components/StartScreen'
 import LockedScreen from './components/LockedScreen'
 import ReadingScreen from './components/ReadingScreen'
 import ResultHead from './components/ResultHead'
+import ChangeNotice from './components/ChangeNotice'
+import CheckCard from './components/CheckCard'
 import ColumnPanel from './components/ColumnPanel'
-import StatementPane from './components/StatementPane'
+import StatementLine from './components/StatementLine'
+import StatementPane, { type Mark } from './components/StatementPane'
 import TransactionTable from './components/TransactionTable'
 
 const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:5000/api'
@@ -64,6 +68,9 @@ export default function App() {
     })
     const theme = useMemo(() => getTheme(themeMode), [themeMode])
 
+    /** Too narrow to show the statement beside the table. */
+    const narrow = useMediaQuery(theme.breakpoints.down('lg'))
+
     const toggleTheme = () => {
         const next = themeMode === 'dark' ? 'light' : 'dark'
         setThemeMode(next)
@@ -95,6 +102,10 @@ export default function App() {
     /** Opened once and kept, so the pages beside the table never ask for the password again. */
     const [doc, setDoc] = useState<PDFDocumentProxy | null>(null)
     const [statement, setStatement] = useState<Statement | null>(null)
+    /** Each statement before a correction, with what the correction did. The last is undone first. */
+    const [past, setPast] = useState<{ before: Statement; done: string }[]>([])
+    /** Row whose line is shown on the statement. `picked` when the user chose it. */
+    const [selected, setSelected] = useState<{ row: number; picked: boolean } | null>(null)
     const [progress, setProgress] = useState<Progress>(OPENING)
     const [error, setError] = useState('')
     const [dragging, setDragging] = useState(false)
@@ -119,13 +130,20 @@ export default function App() {
 
     // ── Reading ──────────────────────────────────────────
 
+    /** Puts a fresh reading on screen. Earlier corrections belong to the one before it. */
+    const showStatement = (next: Statement | null) => {
+        setStatement(next)
+        setPast([])
+        setSelected(null)
+    }
+
     /** Leaves the current file. `next` is the one to go on with, if any. */
     const changeFile = (next: File | null) => {
         work.current?.abort()
         password.current = ''
         setFile(next)
         setDoc(null)
-        setStatement(null)
+        showStatement(null)
         setError('')
         setShowPages(false)
         setUnlocking(false)
@@ -147,7 +165,7 @@ export default function App() {
             onProgress: (step) => { if (!signal.aborted) setProgress(step) },
         })
         signal.throwIfAborted()
-        setStatement(interpret(pages))
+        showStatement(interpret(pages))
         setStage('result')
     }
 
@@ -235,7 +253,7 @@ export default function App() {
             signal.throwIfAborted()
             if (body.password_required) throw new Error('the server could not unlock it')
             if (!body.success) throw new Error(body.error || 'the server did not answer')
-            setStatement(fromServer(body.data ?? []))
+            showStatement(fromServer(body.data ?? []))
             setStage('result')
         })
 
@@ -249,8 +267,27 @@ export default function App() {
 
     const handleInterpret = (options: ParseOptions) => {
         if (!statement || !mayLeave('Reading the statement again replaces the corrections you made by hand. Continue?')) return
-        setStatement(interpret(statement.pages, options))
+        showStatement(interpret(statement.pages, options))
     }
+
+    const correct = (after: Statement, done: string, row: number | null) => {
+        if (!statement) return
+        setPast([...past, { before: statement, done }])
+        setStatement(after)
+        setSelected(row === null ? null : { row, picked: false })
+    }
+
+    const undo = () => {
+        const last = past.at(-1)
+        if (!last) return
+        setPast(past.slice(0, -1))
+        setStatement(last.before)
+        setSelected(null)
+    }
+
+    const picked = selected?.picked ? selected.row : null
+    const check = useMemo(() => (statement ? nextCheck(statement, picked) : null), [statement, picked])
+    const choose = ({ after, done, row }: Choice) => correct(after, done, row)
 
     const handleSaveReport = async () => {
         if (!statement) return
@@ -301,6 +338,15 @@ export default function App() {
             chooseFile(e.dataTransfer.files[0])
         },
     }
+
+    // ── What the statement beside the table points at ─────
+
+    const selectedPlace = selected ? statement?.result.transactions[selected.row]?.place : undefined
+    const marks: Mark[] = []
+    if (check?.place) marks.push({ place: check.place, tone: 'check' })
+    if (selectedPlace && selectedPlace.top !== check?.place?.top) marks.push({ place: selectedPlace, tone: 'chosen' })
+    const show = (selected?.picked ? selectedPlace : check?.place) ?? selectedPlace
+    const linePage = check?.place && statement?.pages[check.place.page - 1]
 
     // ── Render ────────────────────────────────────────────
 
@@ -359,10 +405,22 @@ export default function App() {
                                         {showPages ? 'Hide the statement' : 'Show the statement'}
                                     </Button>
                                     <Box sx={{ display: { xs: showPages ? 'block' : 'none', lg: 'contents' } }}>
-                                        {doc && <StatementPane doc={doc} />}
+                                        {doc && <StatementPane doc={doc} pages={statement.pages} marks={marks} show={show} />}
                                     </Box>
                                 </Box>
-                                <Box sx={{ minWidth: 0 }}>
+                                <Box sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
+                                    {past.length > 0 && <ChangeNotice text={past.at(-1)!.done} onUndo={undo} />}
+                                    {check && (
+                                        <CheckCard
+                                            check={check}
+                                            line={
+                                                narrow && doc && check.place && linePage && !linePage.turned ? (
+                                                    <StatementLine doc={doc} page={linePage} place={check.place} />
+                                                ) : undefined
+                                            }
+                                            onChoose={choose}
+                                        />
+                                    )}
                                     <ColumnPanel
                                         // A new reading decides afresh whether the panel starts open.
                                         key={byServer ? 'server' : 'device'}
@@ -376,7 +434,12 @@ export default function App() {
                                     />
                                     <TransactionTable
                                         statement={statement}
-                                        onChange={(rows) => setStatement(withRows(statement, rows))}
+                                        selected={selected?.row ?? null}
+                                        asked={check?.row ?? null}
+                                        onSelect={(row) => {
+                                            if (selected?.row !== row || !selected.picked) setSelected({ row, picked: true })
+                                        }}
+                                        onChange={(rows, done, row) => correct(withRows(statement, rows), done, row)}
                                     />
                                 </Box>
                             </Box>

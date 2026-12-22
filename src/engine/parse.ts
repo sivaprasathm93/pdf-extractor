@@ -1,10 +1,12 @@
-import { detectDecimalMark, parseAmount, type Amount, type DecimalMark } from './amounts'
+import { CURRENCY_ONLY, detectDecimalMark, parseAmount, RUPEE_GLYPH_ONLY, type Amount, type DecimalMark } from './amounts'
 import { detectDateOrder, isoToSerial, resolveDate, type RawDate } from './dates'
 import { findHeaders } from './headers'
 import { columnOf, computeSeparators, inferColumns, type Layout } from './layout'
+import { IN_OR_OUT, NO_DATE, NOT_THE_DIFFERENCE, skippedNote } from './notes'
 import { fromUnits, mismatchNote, reconcile, toUnits, type CheckRow } from './reconcile'
 import { splitMarkers, toLines, type Line } from './tokens'
-import type { Column, PageWords, ParseOptions, Role, StatementResult, Transaction } from './types'
+import { findTotals, openingCandidates, printedFigures, sums } from './totals'
+import type { Column, PageWords, ParseOptions, Place, PrintedTotals, Role, StatementResult, Transaction } from './types'
 
 const OPENING =
     /^(opening bal|(balance )?(brought|carried)? ?forward from|balance (brought )?forward|balance b\/?f|brought forward|b\/f\b|previous (statement )?balance|start(ing)? balance|beginning balance|saldo (anterior|inicial|iniziale)|anfangssaldo|alter (konto)?(saldo|stand)|(ancien )?solde (initial|precedent|anterieur))/i
@@ -36,6 +38,8 @@ interface Row {
 
 interface Draft {
     page: number
+    /** The printed lines this entry was read from. */
+    lines: Set<Line>
     date?: RawDate
     valueDate?: RawDate
     time?: string
@@ -98,6 +102,8 @@ function readRow(line: Line, layout: Layout, decimal: DecimalMark): Row {
                 if (figure) amount = parseAmount(figure.text, decimal)
                 for (const t of tokens) {
                     if (t === figure || !/[\p{L}\p{N}]/u.test(t.text)) continue
+                    // The rupee sign, left behind by an amount that could not be read.
+                    if (CURRENCY_ONLY.test(t.text) || RUPEE_GLYPH_ONLY.test(t.text)) continue
                     if (/^\(?(dr|cr)\.?\)?$/i.test(t.text))
                         row.type ??= /c/i.test(t.text[t.text.startsWith('(') ? 1 : 0]) ? 'CR' : 'DR'
                     else addText(textColumnBefore(at), t.text)
@@ -265,6 +271,7 @@ function assemble(blocks: Block[], decimal: DecimalMark): Assembly {
     let sections = 1
 
     const addText = (d: Draft, row: Row) => {
+        d.lines.add(row.line)
         for (const [at, text] of row.text) {
             if (!d.text.has(at)) d.text.set(at, [])
             d.text.get(at)!.push(text)
@@ -277,6 +284,7 @@ function assemble(blocks: Block[], decimal: DecimalMark): Assembly {
         d.time ??= row.time
     }
     const addMoney = (d: Draft, row: Row) => {
+        d.lines.add(row.line)
         for (const role of [...FLOW, 'balance'] as MoneyRole[])
             if (row.money[role] && !d.money[role]?.value) d.money[role] = row.money[role]
         d.type ??= row.type
@@ -284,6 +292,7 @@ function assemble(blocks: Block[], decimal: DecimalMark): Assembly {
     const begin = (row: Row, lead: Row[], columns: Column[], date: RawDate | undefined) => {
         current = {
             page: row.line.page,
+            lines: new Set(),
             date,
             valueDate: row.valueDate,
             columns,
@@ -408,31 +417,6 @@ function splitRun(
     return { toCurrent: n, restToNext: true }
 }
 
-/** Figures printed near "Opening balance" anywhere in the document. */
-function openingCandidates(pages: Line[][], decimal: DecimalMark): number[] {
-    const label = /(opening|previous|starting|beginning) (statement )?(bal|dues)|brought forward|\bb\/f\b/i
-    const found = new Set<number>()
-    for (const lines of pages) {
-        lines.forEach((line, i) => {
-            if (!label.test(line.text)) return
-            for (const l of [line, lines[i + 1]]) {
-                for (const t of l?.tokens ?? []) {
-                    const a = t.money ? parseAmount(t.text, decimal) : null
-                    if (a) found.add(toUnits(signedBalance(a)))
-                }
-            }
-        })
-    }
-    return [...found]
-}
-
-/** Every figure outside the dated rows, such as those in the statement's summary. */
-function printedFigures(pages: Line[][], decimal: DecimalMark): Set<number> {
-    const lines = pages.flat().filter((l) => !l.tokens.slice(0, 2).some((t) => t.date))
-    const amounts = lines.flatMap((l) => l.tokens.filter((t) => t.money).map((t) => parseAmount(t.text, decimal)))
-    return new Set(amounts.filter((a) => a !== null).map((a) => Math.abs(toUnits(a.value))))
-}
-
 function findPeriod(lines: Line[], order: 'DMY' | 'MDY'): { from: number; to: number } | null {
     const serials: number[] = []
     for (const line of lines) {
@@ -511,7 +495,7 @@ function attempt(blocks: Block[], pages: Line[][], decimal: DecimalMark, inferre
     const { drafts: all, opening, closing, sections } = assemble(blocks, decimal)
     const drafts = all.filter((d) => hasFlow(d.money))
     // A figure sitting on a left-out row still anchors the balance for the next one.
-    const skipped = all.filter((d) => !hasFlow(d.money) && (d.money.balance || d.text.size)).length
+    const skipped = all.filter((d) => !hasFlow(d.money) && (d.money.balance || d.text.size))
 
     const lines = pages.flat()
     const tableDates = drafts.flatMap((d) => [d.date, d.valueDate]).filter((d) => d !== undefined)
@@ -527,7 +511,8 @@ function attempt(blocks: Block[], pages: Line[][], decimal: DecimalMark, inferre
     )
     const dateOrder = options.dateOrder ?? detected.order
     const period = findPeriod(lines, dateOrder)
-    const isoDates = drafts.map((d) => (d.date ? resolveDate(d.date, dateOrder, period) : null))
+    const isoOf = (d: Draft) => (d.date ? resolveDate(d.date, dateOrder, period) : null)
+    const isoDates = drafts.map(isoOf)
 
     const card = CARD.test(lines.map((l) => l.text).join('\n'))
     const flows = readFlows(drafts, card)
@@ -547,7 +532,20 @@ function attempt(blocks: Block[], pages: Line[][], decimal: DecimalMark, inferre
     const result = reconcile(checks, falling > 0, openingCandidates(pages, decimal))
     // With no heading to go by, balances that move the wrong way mean the guess was swapped.
     const swap = inferred && result.liability && !options.roles
-    return { drafts, isoDates, detected, dateOrder, flows, checks, result, swap, opening, closing, sections, skipped, card }
+    return { drafts, isoOf, isoDates, detected, dateOrder, flows, checks, result, swap, opening, closing, sections, skipped, card }
+}
+
+function placeOf({ page, lines }: Draft): Place {
+    // A long entry can run on to the next page. The part with its date is the one to show.
+    const own = [...lines].filter((l) => l.page === page)
+    const tokens = own.flatMap((l) => l.tokens)
+    return {
+        page,
+        x0: Math.min(...tokens.map((t) => t.x0)),
+        x1: Math.max(...tokens.map((t) => t.x1)),
+        top: Math.min(...own.map((l) => l.y - l.h)),
+        bottom: Math.max(...own.map((l) => l.y + l.h * 0.35)),
+    }
 }
 
 export function parseStatement(input: PageWords[], options: ParseOptions = {}): StatementResult {
@@ -584,7 +582,8 @@ export function parseStatement(input: PageWords[], options: ParseOptions = {}): 
         return earlier ? `${label} ${earlier + 1}` : label
     }
 
-    const transactions = drafts.map((d, i): Transaction => {
+    /** What an entry says, without its amounts. */
+    const describe = (d: Draft, date: string | null) => {
         const pick = (role: Role, glue: string) => {
             const parts: string[] = []
             d.columns.forEach((c, at) => c.role === role && parts.push(...(d.text.get(at) ?? [])))
@@ -599,13 +598,25 @@ export function parseStatement(input: PageWords[], options: ParseOptions = {}): 
             extra[name] = (d.text.get(at) ?? []).join(' ')
         })
 
-        const description = pick('description', ' ')
+        return {
+            page: d.page,
+            place: placeOf(d),
+            date,
+            valueDate: d.valueDate ? (resolveDate(d.valueDate, dateOrder, null) ?? null) : null,
+            description: pick('description', ' '),
+            reference: pick('reference', ''),
+            extra,
+        }
+    }
+
+    const transactions = drafts.map((d, i): Transaction => {
+        const text = describe(d, isoDates[i])
         const checked = result.rows[i]
         const notes: string[] = []
         let flow = checked.flow
         if (flow === null) {
-            flow = MONEY_IN.test(description) ? checks[i].size : -checks[i].size
-            notes.push('The statement does not say whether this is money in or out. Check the column.')
+            flow = MONEY_IN.test(text.description) ? checks[i].size : -checks[i].size
+            notes.push(IN_OR_OUT)
         } else if (swap) flow = -flow
         if (checked.status === 'mismatch') {
             notes.push(mismatchNote(checked.expected))
@@ -614,21 +625,18 @@ export function parseStatement(input: PageWords[], options: ParseOptions = {}): 
             const raw = d.date
             const written = raw ? [raw.day ?? raw.a, raw.month ?? raw.b].join('/') : ''
             notes.push(
-                raw && raw.year === undefined ? `Date ${written} has no year in this document.` : 'The date could not be read.',
+                raw && raw.year === undefined ? `Date ${written} has no year in this document.` : NO_DATE,
             )
         }
         return {
-            page: d.page,
-            date: isoDates[i],
-            valueDate: d.valueDate ? (resolveDate(d.valueDate, dateOrder, null) ?? null) : null,
-            description,
-            reference: pick('reference', ''),
+            ...text,
             debit: flow < 0 ? fromUnits(-flow) : null,
             credit: flow > 0 ? fromUnits(flow) : null,
             balance: checks[i].balance === null ? null : fromUnits(checks[i].balance!),
-            extra,
             status: checked.status,
             note: notes.join(' '),
+            ...(checked.status === 'mismatch' && checked.expected !== null && { expected: fromUnits(checked.expected) }),
+            ...(checked.flow === null && { unsure: true }),
             ...(d.openingBefore != null && { openingBefore: d.openingBefore }),
             ...(d.startsSection && { startsSection: true }),
         }
@@ -645,14 +653,15 @@ export function parseStatement(input: PageWords[], options: ParseOptions = {}): 
         const net = transactions.reduce((sum, t) => sum + toUnits(t.credit ?? 0) - toUnits(t.debit ?? 0), 0)
         if (Math.abs(closing - opening) === Math.abs(net) && result.rows.every((r) => r.flow !== null)) {
             for (const t of transactions) t.status = 'ok'
-        } else warnings.push('The entries do not add up to the difference between the opening and closing balance.')
+        } else warnings.push(NOT_THE_DIFFERENCE)
     }
+    let totals: PrintedTotals | null = null
+    let figures: number[] = []
     // Card statements print what was spent and what was paid. Matching both proves the rows.
     if (lastBalance === null && opening === null && transactions.length > 1) {
         const printed = printedFigures(pages, decimal)
-        const [spent, paid] = (['debit', 'credit'] as const).map((k) =>
-            transactions.reduce((sum, t) => sum + toUnits(t[k] ?? 0), 0),
-        )
+        const { spent, paid } = sums(transactions)
+        figures = [...printed]
         if ((!spent || printed.has(spent)) && (!paid || printed.has(paid)) && result.rows.every((r) => r.flow !== null)) {
             for (const t of transactions) t.status = 'ok'
             const start = openingCandidates(pages, decimal).find((o) => printed.has(o + spent - paid))
@@ -660,19 +669,16 @@ export function parseStatement(input: PageWords[], options: ParseOptions = {}): 
                 opening = start
                 closing = start + spent - paid
                 liability = true
+                totals = { opening, spent, paid, closing }
             }
-        }
+        } else totals = findTotals(pages, decimal, transactions)
     }
     if (lastBalance !== null && read.closing !== null && read.sections === 1 && toUnits(read.closing) !== lastBalance) {
         warnings.push(
             `The statement prints a closing balance of ${read.closing.toFixed(2)}, but the last row shows ${fromUnits(lastBalance).toFixed(2)}.`,
         )
     }
-    if (read.skipped) {
-        warnings.push(
-            `${read.skipped} dated ${read.skipped === 1 ? 'line has' : 'lines have'} no amount and ${read.skipped === 1 ? 'was' : 'were'} left out.`,
-        )
-    }
+    if (read.skipped.length) warnings.push(skippedNote(read.skipped.length))
     if (read.sections > 1)
         warnings.push(`This file seems to hold ${read.sections} accounts or statements. Their rows are listed one after another.`)
 
@@ -694,5 +700,15 @@ export function parseStatement(input: PageWords[], options: ParseOptions = {}): 
         newestFirst: result.newestFirst,
         liability: liability || (card && result.liability),
         warnings,
+        skipped: read.skipped.map((d) => ({
+            ...describe(d, read.isoOf(d)),
+            debit: null,
+            credit: null,
+            balance: d.money.balance ? signedBalance(d.money.balance) : null,
+            status: 'unchecked',
+            note: '',
+        })),
+        totals,
+        figures,
     }
 }

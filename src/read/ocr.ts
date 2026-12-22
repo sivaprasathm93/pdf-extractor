@@ -1,7 +1,7 @@
 import type { PDFPageProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import { createWorker, OEM, PSM } from 'tesseract.js'
 import { ocrToWords } from '../engine/ocr-words'
-import type { Word } from '../engine/types'
+import type { PageWords } from '../engine/types'
 
 const DPI = 300
 const MAX_SIDE = 4200
@@ -21,7 +21,7 @@ export async function startOcr(base: string) {
     let stopped = false
 
     return {
-        async read(page: PDFPageProxy): Promise<{ words: Word[]; width: number; height: number }> {
+        async read(page: PDFPageProxy): Promise<Omit<PageWords, 'page'>> {
             const size = page.getViewport({ scale: 1 })
             const scale = Math.min(DPI / 72, MAX_SIDE / Math.max(size.width, size.height))
             const viewport = page.getViewport({ scale })
@@ -38,7 +38,7 @@ export async function startOcr(base: string) {
             if (stopped) throw new Error('stopped')
             const { data } = await worker.recognize(bytes as unknown as Blob, {}, { blocks: true, text: false })
             const lines = (data.blocks ?? []).flatMap((b) => b.paragraphs.flatMap((p) => p.lines))
-            return { words: ocrToWords(lines, scale), width: size.width, height: size.height }
+            return { ...ocrToWords(lines, scale), width: size.width, height: size.height }
         },
         stop() {
             stopped = true

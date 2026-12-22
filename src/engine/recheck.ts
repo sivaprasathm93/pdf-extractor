@@ -1,5 +1,7 @@
-import { checkRows, mismatchNote, toUnits } from './reconcile'
-import type { StatementResult } from './types'
+import { IN_OR_OUT, NO_DATE, NOT_THE_DIFFERENCE, skippedNote } from './notes'
+import { checkRows, fromUnits, mismatchNote, toUnits } from './reconcile'
+import { provedByTotals } from './totals'
+import type { StatementResult, Transaction } from './types'
 
 /** Runs the balance check again after the user has changed or removed rows. */
 export function recheck(result: StatementResult, confirmedOpening: number | null): void {
@@ -13,20 +15,36 @@ export function recheck(result: StatementResult, confirmedOpening: number | null
             startsSection: t.startsSection,
         }
     })
-    if (!rows.some((r) => r.balance !== null)) {
-        // Without a balance per row only the whole can be proved, and it has just changed.
-        for (const t of result.transactions) {
-            t.status = 'unchecked'
-            t.note = t.date ? '' : 'The date could not be read.'
+    const settle = (t: Transaction, status: Transaction['status'], expected: number | null) => {
+        t.status = status
+        delete t.expected
+        const notes = t.date ? [] : [NO_DATE]
+        if (status === 'mismatch') {
+            notes.push(mismatchNote(expected))
+            if (expected !== null) t.expected = fromUnits(expected)
         }
-        return
-    }
-    const opening = confirmedOpening === null ? [] : [toUnits(confirmedOpening)]
-    const checked = checkRows(rows, result.newestFirst, result.liability ? -1 : 1, opening)
-    result.transactions.forEach((t, i) => {
-        t.status = checked.rows[i].status
-        const notes = t.date ? [] : ['The date could not be read.']
-        if (t.status === 'mismatch') notes.push(mismatchNote(checked.rows[i].expected))
+        // The balance can show which way the money went. Without it the doubt stays.
+        if (status === 'ok') delete t.unsure
+        else if (t.unsure) notes.push(IN_OR_OUT)
         t.note = notes.join(' ')
-    })
+        if (!t.note) delete t.kept
+    }
+
+    let whole = true
+    if (rows.some((r) => r.balance !== null)) {
+        const opening = confirmedOpening === null ? [] : [toUnits(confirmedOpening)]
+        const checked = checkRows(rows, result.newestFirst, result.liability ? -1 : 1, opening)
+        result.transactions.forEach((t, i) => settle(t, checked.rows[i].status, checked.rows[i].expected))
+    } else {
+        // Without a balance per row only the whole can be proved.
+        whole = provedByTotals(result)
+        for (const t of result.transactions) settle(t, whole ? 'ok' : 'unchecked', null)
+    }
+
+    // The remarks go into the Excel file, so they have to follow the corrections.
+    const { skipped, warnings } = result
+    const list = warnings.filter((w) => !/^\d+ dated lines? ha/.test(w) && w !== NOT_THE_DIFFERENCE)
+    if (!whole && !result.totals && result.openingBalance !== null && result.closingBalance !== null) list.push(NOT_THE_DIFFERENCE)
+    if (skipped.length) list.push(skippedNote(skipped.length))
+    result.warnings = list
 }

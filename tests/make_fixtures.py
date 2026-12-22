@@ -288,7 +288,7 @@ def card_purchases(seed, count, start):
     return rows
 
 
-def hdfc_card(name="hdfc-card", drop=0):
+def hdfc_card(name="hdfc-card", drop=0, hide=None):
     """Current HDFC card layout: a bar after the date, the rupee sign as "C", credits marked "+"."""
     rows = card_purchases(21, 44, dt.date(2025, 9, 13))
     paid, spent = (sum(r[k] or 0 for r in rows) for k in ("credit", "debit"))
@@ -337,7 +337,9 @@ def hdfc_card(name="hdfc-card", drop=0):
             row["desc"] += " USD 12.50"
         if row["points"]:
             pg.left(410, y, f"+ {row['points']}")
-        pg.right(530, y, lakh(row["debit"] or row["credit"]))
+        # The rupee sign is still there when the figure itself did not print.
+        if i != hide:
+            pg.right(530, y, lakh(row["debit"] or row["credit"]))
         width = fitz.get_text_length(lakh(row["debit"] or row["credit"]), "helv", 8)
         pg.left(530 - width - 9, y, "C")
         if row["credit"]:
@@ -660,6 +662,7 @@ if __name__ == "__main__":
     card_with_cr()
     hdfc_card()
     hdfc_card("hdfc-card-split-heading", drop=24)
+    hdfc_card("hdfc-card-no-amount", hide=15)
     hdfc_card_older()
     hdfc_account()
     kotak_account()

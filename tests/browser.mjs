@@ -70,7 +70,10 @@ const verdict = (page) => page.getByRole('status').filter({ hasText: /rows|No tr
 const headline = (page, text) => page.getByRole('heading', { level: 1, name: text, exact: true })
 const rowsOf = (page) =>
     page.locator('tbody tr').evaluateAll((list) => list.map((tr) => Object.fromEntries([...tr.children].map((c) => [c.dataset.kind, c.innerText.trim()]))))
-const number = (s) => (s ? Number(s.replaceAll(',', '')) : null)
+const number = (s) => (s ? Number(s.replaceAll(/[,+]/g, '')) : null)
+
+/** Money as this browser writes it: 1,32,680.87 in India, 132,680.87 in the United States. */
+const money = (page, n) => page.evaluate((v) => new Intl.NumberFormat(undefined, { minimumFractionDigits: 2 }).format(v), n)
 
 /** Choosing the file is all it takes: the reading starts by itself. */
 async function choose(page, name) {
@@ -92,7 +95,7 @@ const scenarios = {
         await page.screenshot({ path: `${OUT}/start.png` })
         await choose(page, 'hdfc-card')
         await verdict(page).waitFor()
-        assert.equal(await verdict(page).innerText(), 'All 44 rows add up')
+        assert.equal(await verdict(page).innerText(), 'All 44 rows match the printed totals')
         sameFigures(await rowsOf(page), expected('hdfc-card').rows)
         await page.screenshot({ path: `${OUT}/hdfc-card.png` })
         assert.equal(await saveAs(page, 'Download Excel', 'hdfc-card.xlsx'), 'hdfc-card.xlsx')
@@ -156,21 +159,42 @@ const scenarios = {
         await choose(page, 'tampered')
         await verdict(page).waitFor()
         assert.equal(await verdict(page).innerText(), '2 of 20 rows need checking')
-        await button(page, 'Show next').click()
+        const [right, read] = [await money(page, 132680.87), await money(page, 132681.87)]
+        // The question names the row, shows the sum and marks the printed line.
+        await page.getByRole('heading', { name: 'The balance of 11 Nov does not add up' }).waitFor()
+        const mark = page.locator('[aria-label="Page 1"] [data-mark=check]')
+        await mark.waitFor()
+        await page.locator('[aria-label="Page 1"] canvas').waitFor()
         await page.screenshot({ path: `${OUT}/flagged.png` })
-        const row = page.locator('tr[data-flagged]').first()
-        const should = (await row.innerText()).match(/should be ([\d.]+)/)[1]
-        const balance = row.locator('[data-kind=balance]')
+        await button(page, 'In doubt 2').click()
+        assert.equal((await rowsOf(page)).length, 2)
+        await button(page, 'All 20').click()
+        await button(page, `Use ${right}`).click()
+        await headline(page, 'All 20 rows add up').waitFor()
+        await page.getByText(`You changed the balance of 11 Nov from ${read} to ${right}.`).waitFor()
+        await page.screenshot({ path: `${OUT}/settled.png` })
+        await button(page, 'Undo').click()
+        await headline(page, '2 of 20 rows need checking').waitFor()
+        await button(page, `Keep ${read}`).click()
+        await headline(page, '18 of 20 rows add up').waitFor()
+        assert.equal((await rowsOf(page)).filter((r) => r.status === 'Kept as read').length, 2)
+        await button(page, 'Undo').click()
+
+        // The same correction typed into the table.
+        const balance = page.locator('tr[data-flagged]').first().locator('[data-kind=balance]')
         await balance.getByRole('button').click()
         await page.keyboard.type('abc')
         await page.keyboard.press('Enter')
         await page.getByText('Type an amount such as 1,250.00.').waitFor()
         await page.keyboard.press('Control+A')
-        await page.keyboard.type(should)
+        await page.keyboard.type('132680.87')
         await page.keyboard.press('Enter')
         await headline(page, 'All 20 rows add up').waitFor()
         await page.getByRole('button', { name: /^Remove the row/ }).nth(4).click()
         await headline(page, '1 of 19 rows needs checking').waitFor()
+        await page.getByText(/^You removed /).waitFor()
+        await button(page, 'Undo').click()
+        await headline(page, 'All 20 rows add up').waitFor()
         // Change a column's meaning, which reads the statement again.
         page.on('dialog', (d) => d.accept())
         await page.getByText('Something read wrongly?').click()
@@ -183,11 +207,46 @@ const scenarios = {
         check()
     },
 
+    async 'a card line without an amount is found and added'() {
+        const { page, check } = await open()
+        await choose(page, 'hdfc-card-no-amount')
+        const missing = await money(page, 106736.93)
+        await headline(page, `Spending is ${missing} short`).waitFor()
+        await page.locator('[data-mark=check]').waitFor()
+        await page.locator('[aria-label="Page 1"] canvas').waitFor()
+        await page.screenshot({ path: `${OUT}/card-gap.png` })
+        await button(page, 'Leave it out').click()
+        await headline(page, `Spending is ${missing} short`).waitFor()
+        await button(page, 'Undo').click()
+        await button(page, `Add it as ${missing}`).click()
+        await headline(page, 'All 44 rows match the printed totals').waitFor()
+        sameFigures(await rowsOf(page), expected('hdfc-card-no-amount').rows)
+        await page.screenshot({ path: `${OUT}/card-added.png` })
+        check()
+    },
+
+    async 'the marks follow a page that is turned'() {
+        const { page, check } = await open()
+        await choose(page, 'landscape-rotated')
+        await verdict(page).waitFor()
+        await page.locator('tbody tr').nth(6).locator('[data-kind=text]').first().click()
+        await page.locator('[data-mark=chosen]').waitFor()
+        await page.locator('[aria-label="Page 1"] canvas').waitFor()
+        await page.screenshot({ path: `${OUT}/marks-turned.png` })
+        check()
+    },
+
     async 'a tilted and noisy scan is read with OCR'() {
         const { page, check } = await open()
         await choose(page, 'scanned-tilted')
         await verdict(page).waitFor({ timeout: 80_000 })
         sameFigures(await rowsOf(page), expected('scanned-tilted').rows)
+        await page.locator('tbody tr').nth(12).locator('[data-kind=debit]').click()
+        await page.locator('[data-mark=chosen]').waitFor()
+        await page.locator('[aria-label="Page 1"] canvas').waitFor()
+        await button(page, 'Zoom in').click()
+        await page.locator('[aria-label="Page 1"] canvas').waitFor()
+        await page.screenshot({ path: `${OUT}/marks-tilted.png` })
         check()
     },
 
@@ -264,6 +323,9 @@ const scenarios = {
         for (const worker of page.workers()) assert.equal(await worker.evaluate(attempt, 'https://example.com/leak'), 'blocked')
     },
 }
+
+// A word on the command line runs only the scenarios that contain it.
+for (const name of Object.keys(scenarios)) if (process.argv[2] && !name.includes(process.argv[2])) delete scenarios[name]
 
 const results = await Promise.allSettled(Object.values(scenarios).map((run) => run()))
 let failed = 0

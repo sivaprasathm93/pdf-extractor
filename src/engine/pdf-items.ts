@@ -36,7 +36,7 @@ export function itemsToWords(
     items: TextItem[],
     viewport: { transform: Matrix; width: number; height: number },
     isMonospace: (fontName: string) => boolean,
-): { words: Word[]; width: number; height: number } {
+): { words: Word[]; width: number; height: number; turned?: boolean } {
     const placed = items
         .filter((i) => i.str.trim() && i.width > 0)
         .map((item) => {
@@ -78,7 +78,7 @@ export function itemsToWords(
         })
     }
     const sideways = main === 90 || main === 270
-    return { words, width: sideways ? H : W, height: sideways ? W : H }
+    return { words, width: sideways ? H : W, height: sideways ? W : H, ...(main !== 0 && { turned: true }) }
 }
 
 /** True when a page's own text is missing or unreadable, so OCR is the better source. */

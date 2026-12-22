@@ -8,6 +8,7 @@ import { detectDateOrder, parseDate, resolveDate } from './engine/dates'
 import { parseStatement } from './engine/parse'
 import { recheck } from './engine/recheck'
 import { fromUnits, toUnits } from './engine/reconcile'
+import { sums } from './engine/totals'
 import type { PageWords, ParseOptions, StatementResult, Transaction } from './engine/types'
 import type { ServerRow } from './types'
 
@@ -19,6 +20,8 @@ export interface Statement {
     /** Opening balance the first row was proved against, for later checks. */
     opening: number | null
     edited: boolean
+    /** The user has seen that the rows miss the printed totals and left it so. */
+    gapKept?: boolean
 }
 
 export function interpret(pages: PageWords[], options: ParseOptions = {}): Statement {
@@ -29,11 +32,11 @@ export function interpret(pages: PageWords[], options: ParseOptions = {}): State
 }
 
 /** Replaces the rows after a correction and runs the balance check again. */
-export function withRows(statement: Statement, transactions: Transaction[]): Statement {
+export function withRows(statement: Statement, transactions: Transaction[], skipped = statement.result.skipped): Statement {
     // recheck() writes to the rows, so it gets copies.
-    const result = { ...statement.result, transactions: transactions.map((t) => ({ ...t })) }
+    const result = { ...statement.result, skipped, transactions: transactions.map((t) => ({ ...t })) }
     recheck(result, statement.opening)
-    return { ...statement, result, edited: true }
+    return { ...statement, result, edited: true, gapKept: false }
 }
 
 /** Gives rows from the Flask API the same shape and the same balance check. */
@@ -72,21 +75,62 @@ export function fromServer(rows: ServerRow[]): Statement {
         newestFirst,
         liability: false,
         warnings: [],
+        skipped: [],
+        totals: null,
+        figures: [],
     }
     recheck(result, null)
     return { pages: [], options: {}, result, opening: null, edited: false }
 }
 
+/** In doubt: it does not add up, or part of it could not be read. */
 export const isFlagged = (t: Transaction) => t.status === 'mismatch' || t.note !== ''
+/** In doubt, and the user has not said yet that it should stay as it is. */
+export const isOpen = (t: Transaction) => isFlagged(t) && !t.kept
+
+/** What the statement prints as a whole against what the rows come to. */
+export interface Gap {
+    kind: 'spent' | 'paid' | 'net'
+    printed: number
+    read: number
+    /** Positive when the rows come to less than the statement prints. */
+    missing: number
+}
+
+export function gapOf({ transactions: rows, totals, openingBalance, closingBalance, liability }: StatementResult): Gap | null {
+    if (!rows.length || rows.some((t) => t.balance !== null || t.status === 'ok' || t.unsure)) return null
+    const { spent, paid } = sums(rows)
+    const gap = (kind: Gap['kind'], printed: number, read: number): Gap | null =>
+        printed === read
+            ? null
+            : { kind, printed: fromUnits(printed), read: fromUnits(read), missing: fromUnits(printed - read) }
+    if (totals) return gap('spent', totals.spent, spent) ?? gap('paid', totals.paid, paid)
+    if (openingBalance === null || closingBalance === null) return null
+    const change = toUnits(closingBalance) - toUnits(openingBalance)
+    return gap('net', liability ? -change : change, paid - spent)
+}
 
 /** One line that says how far the table can be trusted. */
 export function verdict({ result, opening }: Statement): { text: string; detail?: string; tone: 'good' | 'bad' | 'neutral' } {
     const rows = result.transactions
-    const flagged = rows.filter(isFlagged).length
+    const flagged = rows.filter(isOpen).length
+    const kept = rows.filter((t) => t.kept).length
     const proved = rows.filter((t) => t.status === 'ok').length
+    const gap = gapOf(result)
     if (!rows.length) return { text: 'No transactions found', tone: 'bad' }
     if (flagged) return { text: `${flagged} of ${rows.length} rows ${flagged === 1 ? 'needs' : 'need'} checking`, tone: 'bad' }
-    if (proved === rows.length) return { text: `All ${rows.length} rows add up`, tone: 'good' }
+    if (gap) {
+        const size = formatMoney(Math.abs(gap.missing))
+        const side = gap.missing > 0 ? 'short' : 'over'
+        if (gap.kind === 'spent') return { text: `Spending is ${size} ${side}`, tone: 'bad' }
+        if (gap.kind === 'paid') return { text: `Payments are ${size} ${side}`, tone: 'bad' }
+        return { text: `The rows are ${size} off`, tone: 'bad' }
+    }
+    if (kept) return { text: `${proved} of ${rows.length} rows add up`, detail: 'The rows you kept as read stay marked in the file.', tone: 'bad' }
+    if (proved === rows.length) {
+        const byTotals = !rows.some((t) => t.balance !== null)
+        return { text: byTotals ? `All ${rows.length} rows match the printed totals` : `All ${rows.length} rows add up`, tone: 'good' }
+    }
     if (!proved)
         return {
             text: `${rows.length} rows, not checked`,
@@ -116,21 +160,22 @@ export interface Term {
 
 /** Opening, money in, money out and closing. Signs appear only when the sum is true. */
 export function terms({ result }: Statement): Term[] {
-    const { transactions: rows, openingBalance: opening, closingBalance: closing, liability } = result
+    const { transactions: rows, totals } = result
     if (!rows.length) return []
-    // Summed in thousandths, so that adding many amounts cannot drift.
-    const sum = (key: 'debit' | 'credit') => rows.reduce((total, t) => total + toUnits(t[key] ?? 0), 0)
-    const [into, out] = [sum('credit'), sum('debit')]
-    const net = liability ? out - into : into - out
-    const holds = opening !== null && closing !== null && toUnits(opening) + net === toUnits(closing)
-    const term = (sign: Term['sign'], label: string, value: number): Term => ({ sign: holds ? sign : '', label, value })
-    const flows = liability
-        ? [term('+', 'Spent', fromUnits(out)), term('−', 'Paid', fromUnits(into))]
-        : [term('+', 'Money in', fromUnits(into)), term('−', 'Money out', fromUnits(out))]
+    const read = sums(rows)
+    // On a card the printed totals are the reference. What the rows miss is said elsewhere.
+    const { spent, paid } = totals ?? read
+    const opening = totals ? totals.opening : result.openingBalance === null ? null : toUnits(result.openingBalance)
+    const closing = totals ? totals.closing : result.closingBalance === null ? null : toUnits(result.closingBalance)
+    const owed = result.liability || totals !== null
+    const holds = opening !== null && closing !== null && opening + (owed ? spent - paid : paid - spent) === closing
+    const term = (sign: Term['sign'], label: string, value: number): Term => ({ sign: holds ? sign : '', label, value: fromUnits(value) })
     return [
-        ...(opening === null ? [] : [term('', liability ? 'Previous dues' : 'Opening', opening)]),
-        ...flows,
-        ...(closing === null ? [] : [term('=', liability ? 'Total due' : 'Closing', closing)]),
+        ...(opening === null ? [] : [term('', owed ? 'Previous dues' : 'Opening', opening)]),
+        ...(owed
+            ? [term('+', 'Spent', spent), term('−', 'Paid', paid)]
+            : [term('+', 'Money in', paid), term('−', 'Money out', spent)]),
+        ...(closing === null ? [] : [term('=', owed ? 'Total due' : 'Closing', closing)]),
     ]
 }
 

@@ -10,20 +10,33 @@ import { Box, IconButton, Typography } from '@mui/material'
 import ZoomInRoundedIcon from '@mui/icons-material/ZoomInRounded'
 import ZoomOutRoundedIcon from '@mui/icons-material/ZoomOutRounded'
 import type { PDFDocumentProxy, RenderTask } from 'pdfjs-dist/legacy/build/pdf.mjs'
+import type { PageWords, Place } from '../engine/types'
 
 const ZOOMS = [1, 1.5, 2, 3]
+
+/** A line to point at. Orange asks for a look, blue only follows the chosen row. */
+export interface Mark {
+    place: Place
+    tone: 'check' | 'chosen'
+}
+
+const MARKS = { check: '#FFD3A3', chosen: '#CFE0F8' }
 
 interface StatementPageProps {
     doc: PDFDocumentProxy
     number: number
     zoom: number
+    /** Size and tilt of the page, known from reading it. */
+    page?: PageWords
+    marks: Mark[]
 }
 
 /** One page. It is drawn only while it is near the visible area, to save memory. */
-function StatementPage({ doc, number, zoom }: StatementPageProps) {
+function StatementPage({ doc, number, zoom, page: read, marks }: StatementPageProps) {
     const holder = useRef<HTMLDivElement>(null)
+    const picture = useRef<HTMLDivElement>(null)
     const [near, setNear] = useState(false)
-    const [ratio, setRatio] = useState(210 / 297)
+    const [ratio, setRatio] = useState(read && !read.turned ? read.width / read.height : 210 / 297)
 
     useEffect(() => {
         const observer = new IntersectionObserver(([entry]) => setNear(entry.isIntersecting), { rootMargin: '600px' })
@@ -33,7 +46,7 @@ function StatementPage({ doc, number, zoom }: StatementPageProps) {
 
     useEffect(() => {
         if (!near) return
-        const box = holder.current!
+        const box = picture.current!
         let task: RenderTask | undefined
         let stopped = false
 
@@ -68,13 +81,68 @@ function StatementPage({ doc, number, zoom }: StatementPageProps) {
             ref={holder}
             role="img"
             aria-label={`Page ${number}`}
-            sx={{ width: `${zoom * 100}%`, aspectRatio: ratio, bgcolor: '#fff', color: '#16202A', mb: 1.5 }}
-        />
+            data-page={number}
+            sx={{ position: 'relative', overflow: 'hidden', width: `${zoom * 100}%`, aspectRatio: ratio, bgcolor: '#fff', color: '#16202A', mb: 1.5 }}
+        >
+            <Box ref={picture} sx={{ position: 'absolute', inset: 0 }} />
+            {read && !read.turned && (
+                <Box
+                    sx={{
+                        position: 'absolute',
+                        inset: 0,
+                        // Words of a tilted scan were set straight, so the marks are tilted back.
+                        transformOrigin: '0 0',
+                        transform: `rotate(${read.tilt ?? 0}rad)`,
+                        // The print stays readable under the colour.
+                        mixBlendMode: 'multiply',
+                        pointerEvents: 'none',
+                    }}
+                >
+                    {marks.map(({ place, tone }) => (
+                        <Box
+                            key={tone}
+                            data-mark={tone}
+                            sx={{
+                                position: 'absolute',
+                                left: `${(100 * (place.x0 - 4)) / read.width}%`,
+                                width: `${(100 * (place.x1 - place.x0 + 8)) / read.width}%`,
+                                top: `${(100 * (place.top - 2)) / read.height}%`,
+                                height: `${(100 * (place.bottom - place.top + 4)) / read.height}%`,
+                                bgcolor: MARKS[tone],
+                            }}
+                        />
+                    ))}
+                </Box>
+            )}
+        </Box>
     )
 }
 
-export default function StatementPane({ doc }: { doc: PDFDocumentProxy }) {
+interface StatementPaneProps {
+    doc: PDFDocumentProxy
+    pages: PageWords[]
+    marks: Mark[]
+    /** The place to bring into view. */
+    show?: Place
+}
+
+export default function StatementPane({ doc, pages, marks, show }: StatementPaneProps) {
     const [zoom, setZoom] = useState(0)
+    const region = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+        const box = region.current
+        const page = box?.querySelector<HTMLElement>(`[data-page="${show?.page}"]`)
+        const read = show && pages[show.page - 1]
+        if (!box || !page || !read || read.turned) return
+        const scale = page.offsetHeight / read.height
+        // offsetTop counts from the same parent for both.
+        const middle = page.offsetTop - box.offsetTop + ((show.top + show.bottom) / 2) * scale
+        const [from, to] = [box.scrollTop, box.scrollTop + box.clientHeight]
+        // A line that is already in view should not jump.
+        if (middle < from + 60 || middle > to - 60) box.scrollTop = middle - box.clientHeight / 2
+        if (zoom) box.scrollLeft = ((show.x0 + show.x1) / 2) * scale - box.clientWidth / 2
+    }, [show, pages, zoom])
 
     return (
         <Box
@@ -104,9 +172,16 @@ export default function StatementPane({ doc }: { doc: PDFDocumentProxy }) {
                     <ZoomInRoundedIcon fontSize="small" />
                 </IconButton>
             </Box>
-            <Box tabIndex={0} role="region" aria-label="PDF pages" sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', px: 2, pb: 0.5 }}>
+            <Box ref={region} tabIndex={0} role="region" aria-label="PDF pages" sx={{ flexGrow: 1, minHeight: 0, overflow: 'auto', px: 2, pb: 0.5 }}>
                 {Array.from({ length: doc.numPages }, (_, i) => (
-                    <StatementPage key={i} doc={doc} number={i + 1} zoom={ZOOMS[zoom]} />
+                    <StatementPage
+                        key={i}
+                        doc={doc}
+                        number={i + 1}
+                        zoom={ZOOMS[zoom]}
+                        page={pages[i]}
+                        marks={marks.filter((m) => m.place.page === i + 1)}
+                    />
                 ))}
             </Box>
         </Box>
