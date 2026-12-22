@@ -5,7 +5,7 @@
  * a copy of the statement, and it is offered only when fewer rows are in doubt afterwards.
  */
 
-import { NOT_THE_DIFFERENCE, skippedNote } from './engine/notes'
+import { NOT_THE_DIFFERENCE, NOT_THE_TOTALS, skippedNote } from './engine/notes'
 import { fromUnits, toUnits } from './engine/reconcile'
 import type { Place, Transaction } from './engine/types'
 import { formatDay, formatMoney, gapOf, isFlagged, isOpen, withRows, type Statement } from './statement'
@@ -369,6 +369,6 @@ export function nextCheck(statement: Statement, picked: number | null): Check | 
 
 /** Remarks about the whole statement, without those that the verdict or the question makes. */
 export function remarks({ result }: Statement, check: Check | null): string[] {
-    const said = [gapOf(result) && NOT_THE_DIFFERENCE, check?.leftOut && skippedNote(result.skipped.length)]
+    const said = [...(gapOf(result) ? [NOT_THE_DIFFERENCE, NOT_THE_TOTALS] : []), check?.leftOut && skippedNote(result.skipped.length)]
     return result.warnings.filter((w) => !said.includes(w))
 }

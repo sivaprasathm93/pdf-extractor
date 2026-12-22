@@ -1,4 +1,4 @@
-import { IN_OR_OUT, NO_DATE, NOT_THE_DIFFERENCE, skippedNote } from './notes'
+import { IN_OR_OUT, NO_DATE, NOT_THE_DIFFERENCE, NOT_THE_TOTALS, skippedNote } from './notes'
 import { checkRows, fromUnits, mismatchNote, toUnits } from './reconcile'
 import { provedByTotals } from './totals'
 import type { StatementResult, Transaction } from './types'
@@ -43,8 +43,9 @@ export function recheck(result: StatementResult, confirmedOpening: number | null
 
     // The remarks go into the Excel file, so they have to follow the corrections.
     const { skipped, warnings } = result
-    const list = warnings.filter((w) => !/^\d+ dated lines? ha/.test(w) && w !== NOT_THE_DIFFERENCE)
-    if (!whole && !result.totals && result.openingBalance !== null && result.closingBalance !== null) list.push(NOT_THE_DIFFERENCE)
+    const list = warnings.filter((w) => !/^\d+ dated lines? ha/.test(w) && w !== NOT_THE_DIFFERENCE && w !== NOT_THE_TOTALS)
+    if (!whole && result.totals) list.push(NOT_THE_TOTALS)
+    else if (!whole && result.openingBalance !== null && result.closingBalance !== null) list.push(NOT_THE_DIFFERENCE)
     if (skipped.length) list.push(skippedNote(skipped.length))
     result.warnings = list
 }

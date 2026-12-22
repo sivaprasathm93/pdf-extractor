@@ -1,6 +1,9 @@
+import { strFromU8, unzipSync } from 'fflate'
 import { describe, expect, test } from 'vitest'
 import { nextCheck } from '../src/checks'
+import { layoutReport } from '../src/engine/report'
 import type { PageWords, Transaction } from '../src/engine/types'
+import { toXlsx } from '../src/export/xlsx'
 import { interpret, isFlagged, verdict, withRows, type Statement } from '../src/statement'
 import { readPdf } from './read-pdf'
 
@@ -106,6 +109,19 @@ test('leaving the line out says so and asks no more', async () => {
     const left = nextCheck(bad, null)!.keep!.after
     expect(verdict(left)).toMatchObject({ text: `Spending is ${(14255.4).toLocaleString(undefined, { minimumFractionDigits: 2 })} short`, tone: 'bad' })
     expect(nextCheck(left, null)).toBeNull()
+    // The file travels without the screen, so it has to say so itself, and only while it is true.
+    const text = (s: Statement) => Object.values(unzipSync(toXlsx([{ name: 'card.pdf', result: s.result }]))).map((f) => strFromU8(f)).join('')
+    const remark = 'do not add up to the totals that the statement prints'
+    expect(text(bad)).toContain(remark)
+    expect(text(left)).toContain(remark)
+    expect(text(nextCheck(bad, null)!.use!.after)).not.toContain(remark)
+})
+
+test('the layout report shows neither names nor figures of a line that was left out', async () => {
+    const pages = await readPdf('hdfc-card-no-amount')
+    const { result } = interpret(pages)
+    expect(result.skipped[0].description).toBe('INDIAN OIL CHENNAI')
+    expect(layoutReport(pages, result)).not.toMatch(/INDIAN|OIL|CHENNAI|[0-8],[0-8]\d{2}/)
 })
 
 test('an account line without figures is found from the balances around it', async () => {

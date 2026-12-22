@@ -2,7 +2,7 @@ import { CURRENCY_ONLY, detectDecimalMark, parseAmount, RUPEE_GLYPH_ONLY, type A
 import { detectDateOrder, isoToSerial, resolveDate, type RawDate } from './dates'
 import { findHeaders } from './headers'
 import { columnOf, computeSeparators, inferColumns, type Layout } from './layout'
-import { IN_OR_OUT, NO_DATE, NOT_THE_DIFFERENCE, skippedNote } from './notes'
+import { IN_OR_OUT, NO_DATE, NOT_THE_DIFFERENCE, NOT_THE_TOTALS, skippedNote } from './notes'
 import { fromUnits, mismatchNote, reconcile, toUnits, type CheckRow } from './reconcile'
 import { splitMarkers, toLines, type Line } from './tokens'
 import { findTotals, openingCandidates, printedFigures, sums } from './totals'
@@ -684,7 +684,10 @@ export function parseStatement(input: PageWords[], options: ParseOptions = {}): 
                 liability = true
                 totals = { opening, spent, paid, closing }
             }
-        } else totals = findTotals(pages, decimal, transactions)
+        } else {
+            totals = findTotals(pages, decimal, transactions)
+            if (totals) warnings.push(NOT_THE_TOTALS)
+        }
     }
     if (lastBalance !== null && read.closing !== null && read.sections === 1 && toUnits(read.closing) !== lastBalance) {
         warnings.push(

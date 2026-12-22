@@ -233,6 +233,18 @@ const scenarios = {
         // A swap: the balance is said to be the money in.
         await page.getByLabel('Balance', { exact: true }).selectOption('credit')
         assert.equal(await page.getByLabel('Credit', { exact: true }).inputValue(), 'balance')
+        // A row corrected after the columns were changed must survive "Undo changes" too.
+        await button(page, 'Back to the table').click()
+        await page.getByRole('button', { name: /^Remove the row/ }).nth(4).click()
+        await page.waitForFunction(() => document.querySelectorAll('tbody tr').length === 19)
+        await button(page, 'Columns are wrong?').click()
+        await button(page, 'Undo changes').click()
+        assert.equal(await button(page, 'Undo changes').count(), 0)
+        await button(page, 'Back to the table').click()
+        await headline(page, 'All 20 rows add up').waitFor()
+        await button(page, 'Undo').click()
+        assert.equal((await rowsOf(page)).length, 19)
+        await button(page, 'Columns are wrong?').click()
         await button(page, 'Undo changes').click()
         assert.equal(await page.getByLabel('Description', { exact: true }).inputValue(), 'description')
         await button(page, 'Back to the table').click()

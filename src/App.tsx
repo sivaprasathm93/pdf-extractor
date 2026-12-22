@@ -299,16 +299,12 @@ export default function App() {
         interpretAgain({ roles }, role === 'ignore' ? `You left out the column ${name}.` : `You set the column ${name} to ${ROLE_NAMES[role]}.`)
     }
 
-    /** Back to the columns as they were first read, with the corrections made until then. */
-    const asFirstRead = past.findIndex(({ before }, i) => {
-        const next = past[i + 1]?.before ?? statement
-        return next !== null && next.pages === before.pages && next.options !== before.options
-    })
-    const undoColumns = () => {
-        setStatement(past[asFirstRead].before)
-        setPast(past.slice(0, asFirstRead))
-        setSelected(null)
-    }
+    /** The statement before its columns were changed, with the corrections made until then. */
+    const isChanged = ({ options }: Statement) => options.roles !== undefined || options.dateOrder !== undefined
+    const asFirstRead =
+        statement && isChanged(statement)
+            ? past.findLast(({ before }) => before.pages === statement.pages && !isChanged(before))?.before
+            : undefined
 
     const undo = () => {
         const last = past.at(-1)
@@ -437,7 +433,7 @@ export default function App() {
                             statement={statement}
                             onSetRole={handleSetRole}
                             onSetDateOrder={(dateOrder) => interpretAgain({ dateOrder }, `You set the dates to ${dateOrder === 'DMY' ? 'day' : 'month'} first.`)}
-                            onUndo={asFirstRead < 0 ? undefined : undoColumns}
+                            onUndo={asFirstRead && (() => correct(asFirstRead, `You went back to the columns as they were first read.${replacing}`))}
                             onBack={() => setColumnsOpen(false)}
                         />
                     )}
