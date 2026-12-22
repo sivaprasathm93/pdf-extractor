@@ -84,33 +84,46 @@ verifies the result arithmetically.
 The application consists of a React front end, which performs all processing, and an
 optional Flask service, which records usage events and provides an alternative reader.
 
+### Processing
+
+Each statement is processed entirely on the user's device.
+
 ```mermaid
-flowchart TB
+flowchart LR
     subgraph device["Browser (user's device)"]
-        direction LR
         pdf([PDF<br/>statement]) --> read["<b>Read</b><br/>pdf.js, or OCR<br/>for scanned pages"]
         read --> extract["<b>Extract</b><br/>header, columns<br/>and rows"]
         extract --> verify["<b>Verify</b><br/>balances and<br/>printed totals"]
         verify <-->|Rows in doubt| review["<b>Review</b><br/>proposed<br/>corrections"]
         verify --> export([Excel or<br/>CSV file])
     end
-    subgraph server["Server (optional)"]
-        direction LR
-        reader["<b>Alternative reader</b><br/>Flask, PyMuPDF"]
-        events["<b>Usage events</b><br/>Flask"] --> db[("PostgreSQL")]
-    end
-    device -.->|PDF, only at the user's request| reader
-    device -.->|Event names only| events
 
     classDef ends fill:#1b4f9c,stroke:#1b4f9c,color:#ffffff
     class pdf,export ends
     style device fill:none,stroke:#1b4f9c,stroke-width:2px
-    style server fill:none,stroke:#7a8794,stroke-dasharray:6 4
 ```
 
-The standard path remains entirely on the device. Dotted arrows show the only data that the
-application sends to the server; a password-protected PDF is sent with the password entered for
-it. Rows returned by the alternative reader pass through the same verification.
+### Communication with the Server
+
+Dotted arrows show the only data that the application sends to the server. A
+password-protected PDF is sent with the password entered for it. Rows returned by the
+alternative reader pass through the same verification.
+
+```mermaid
+flowchart LR
+    subgraph device["Browser (user's device)"]
+        page["<b>Application</b><br/>React"]
+    end
+    subgraph server["Server (optional)"]
+        reader["<b>Alternative reader</b><br/>Flask, PyMuPDF"]
+        events["<b>Usage events</b><br/>Flask"] --> db[("PostgreSQL")]
+    end
+    page -.->|PDF, only at the user's request| reader
+    page -.->|Event names only| events
+
+    style device fill:none,stroke:#1b4f9c,stroke-width:2px
+    style server fill:none,stroke:#7a8794,stroke-dasharray:6 4
+```
 
 ### Technology
 
