@@ -34,11 +34,12 @@ async function open(options = {}) {
     const problems = []
     const page = await context.newPage()
     let answer = { error: 'not expected' }
+    let status = 200
     await context.route(`${API}**`, (route) => {
         const request = route.request()
-        if (request.method() !== 'OPTIONS') sent.push({ url: request.url(), body: request.postData() ?? '' })
-        const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' }
-        return route.fulfill({ headers, json: request.url().endsWith('/track') ? { success: true, stats } : answer })
+        if (request.method() !== 'OPTIONS') sent.push({ url: request.url(), body: request.postData() ?? '', key: request.headers().authorization })
+        const headers = { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'authorization, content-type' }
+        return route.fulfill({ headers, ...(request.url().endsWith('/track') ? { json: { success: true, stats } } : { status, json: answer }) })
     })
     const outside = []
     context.on('request', (r) => {
@@ -52,7 +53,9 @@ async function open(options = {}) {
         page,
         sent,
         problems,
-        answerWith: (value) => (answer = value),
+        answerWith: (value, code = 200) => ([answer, status] = [value, code]),
+        /** Names of the events counted so far. */
+        events: () => sent.filter((r) => r.url === `${API}track`).map((r) => JSON.parse(r.body).event),
         /** The counters are the only thing that may leave the page. */
         check() {
             for (const { url, body } of sent) {
@@ -318,8 +321,40 @@ const scenarios = {
         check()
     },
 
+    async 'the owner sees the numbers with a key, and nobody without it'() {
+        const { page, sent, problems, events, answerWith } = await open()
+        await page.evaluate(() => (location.hash = 'stats'))
+        await page.getByLabel('Key').waitFor()
+        answerWith({ error: 'Unauthorized' }, 403)
+        await page.getByLabel('Key').fill('wrong')
+        await button(page, 'Show the numbers').click()
+        await page.getByText('That key was not accepted.').waitFor()
+        const names = ['page_visit', 'extract_click', 'export_click', 'preview_click', 'read_ok', 'read_doubt', 'read_unchecked', 'read_none', 'read_failed', 'scan', 'locked', 'columns_open', 'upload_click']
+        const counts = Object.fromEntries(names.map((name, i) => [name, 1040 - i * 80]))
+        const day = { day: '2026-12-21', visitors: 9, ...counts, page_visit: 31 }
+        answerWith({ permanent: false, since: '2026-12-01', visitors: 412, totals: counts, days: [day, { ...day, day: '2026-12-20' }] })
+        await page.getByLabel('Key').fill('right')
+        await button(page, 'Show the numbers').click()
+        await headline(page, 'How the app is used').waitFor()
+        await page.getByText('These numbers are lost whenever the server restarts.').waitFor()
+        await page.getByRole('row', { name: '21 Dec 9 31 960 880' }).waitFor()
+        await page.screenshot({ path: `${OUT}/stats.png`, fullPage: true })
+        await button(page, '7 days').click()
+        await page.waitForFunction(() => document.querySelector('[aria-pressed=true]').textContent === '7 days')
+        await page.setViewportSize({ width: 375, height: 812 })
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'fits a phone')
+        assert(await page.locator('table').evaluate((t) => t.scrollWidth <= t.parentElement.clientWidth), 'the days fit too')
+        await page.screenshot({ path: `${OUT}/phone-stats.png`, fullPage: true })
+        const asked = sent.filter((r) => r.url.includes('/summary'))
+        assert.deepEqual(asked.map((r) => [new URL(r.url).search, r.key]), [['?days=30', 'Bearer wrong'], ['?days=30', 'Bearer right'], ['?days=7', 'Bearer right']])
+        assert.deepEqual(events(), ['page_visit'], 'looking at the numbers is not a visit')
+        await page.getByRole('link', { name: 'Go to the app' }).click()
+        await button(page, 'Choose PDF').waitFor()
+        assert.deepEqual(problems.filter((p) => !p.includes('403')), [])
+    },
+
     async 'the server reader is used only when asked'() {
-        const { page, sent, answerWith } = await open()
+        const { page, sent, events, answerWith } = await open()
         answerWith({
             success: true,
             data: [
@@ -343,6 +378,7 @@ const scenarios = {
         await button(page, 'Undo').click()
         await headline(page, '1 of 2 rows add up').waitFor()
         assert.equal(sent.filter((r) => r.url.endsWith('/upload')).length, 1)
+        assert.deepEqual(events(), ['page_visit', 'extract_click', 'read_doubt', 'columns_open', 'upload_click', 'extract_click', 'read_doubt'])
         // Another file starts afresh.
         await choose(page, 'hdfc-card')
         await page.getByText('Your PDF stays on this device').waitFor()

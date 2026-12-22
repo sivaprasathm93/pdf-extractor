@@ -10,7 +10,7 @@ from flask_cors import CORS
 import fitz  # PyMuPDF
 from openpyxl import Workbook
 from openpyxl.styles import Font, Alignment, Border, Side, PatternFill
-from analytics import EVENT_TYPES, track_event, get_stats, get_recent_events
+from analytics import EVENT_TYPES, track_event, get_stats, get_summary, get_recent_events
 
 app = Flask(__name__)
 # Restrict CORS via ALLOWED_ORIGINS (comma-separated). Unset = allow all (dev).
@@ -835,7 +835,9 @@ def track():
     if event_type not in EVENT_TYPES:
         return jsonify({"error": f"Unknown event type: {event_type}"}), 400
 
-    ip = request.headers.get("X-Forwarded-For", request.remote_addr)
+    # The proxies on the way add their own addresses, which differ from one request to
+    # the next. The visitor's comes first.
+    ip = request.headers.get("X-Forwarded-For", request.remote_addr or "").split(",")[0].strip()
     ua = request.headers.get("User-Agent", "")
     track_event(event_type, ip_address=ip, user_agent=ua)
 
@@ -848,16 +850,29 @@ def analytics():
     return jsonify(get_stats())
 
 
-@app.route("/api/analytics/events", methods=["GET"])
-def analytics_events():
-    """Get recent analytics events (contains visitor IPs — owner only).
+def is_owner():
+    """True when the request carries ANALYTICS_TOKEN as a Bearer token.
 
-    Requires ANALYTICS_TOKEN to be set in the environment and passed as
-    a Bearer token; disabled entirely when the env var is unset.
+    Never true when the variable is unset, so the owner's endpoints start closed.
     """
     token = os.environ.get("ANALYTICS_TOKEN", "")
     auth = request.headers.get("Authorization", "")
-    if not token or not hmac.compare_digest(auth, f"Bearer {token}"):
+    # Compared as bytes, because compare_digest() refuses text that is not ASCII.
+    return bool(token) and hmac.compare_digest(auth.encode(), f"Bearer {token}".encode())
+
+
+@app.route("/api/analytics/summary", methods=["GET"])
+def analytics_summary():
+    """Get the counts per day for the last ?days= days (owner only)."""
+    if not is_owner():
+        return jsonify({"error": "Unauthorized"}), 403
+    return jsonify(get_summary(min(max(request.args.get("days", 30, type=int), 1), 365)))
+
+
+@app.route("/api/analytics/events", methods=["GET"])
+def analytics_events():
+    """Get recent analytics events (contains visitor IPs — owner only)."""
+    if not is_owner():
         return jsonify({"error": "Unauthorized"}), 403
 
     limit = request.args.get("limit", 50, type=int)

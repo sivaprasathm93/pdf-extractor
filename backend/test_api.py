@@ -13,6 +13,7 @@ import os
 import subprocess
 import sys
 import tempfile
+from concurrent.futures import ThreadPoolExecutor
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
@@ -48,9 +49,13 @@ def file_id_from(preview_url):
 
 
 def use_throwaway_analytics_db():
-    """Point analytics at a temp DB so a test run never touches real counters."""
+    """Point analytics at a temp DB so a test run never touches real counters.
+
+    To run against Postgres, set TEST_DATABASE_URL to an empty database. DATABASE_URL
+    itself is ignored, because it may be the real one.
+    """
+    analytics.DATABASE_URL = os.environ.get("TEST_DATABASE_URL", "")
     analytics.DB_PATH = os.path.join(tempfile.gettempdir(), f"analytics-test-{os.getpid()}.db")
-    analytics.init_db()
     return analytics.DB_PATH
 
 
@@ -152,16 +157,48 @@ def main():
     backend.DEBUG_ENDPOINT_ENABLED = False
 
     # ── Analytics ───────────────────────────────────────────────────────
+    with ThreadPoolExecutor(8) as pool:
+        codes = list(pool.map(
+            lambda _: backend.app.test_client().post("/api/track", json={"event": "preview_click"}).status_code, range(8)))
+    check("events arriving together at an empty database are all kept",
+          codes == [200] * 8 and analytics.get_stats()["preview_click"] == 8)
+
     resp = client.post("/api/track", json={"event": "page_visit"}).get_json()
     check("track returns the updated totals", resp.get("stats", {}).get("page_visit", 0) > 0)
     check("an unknown event name is rejected",
           client.post("/api/track", json={"event": "evil"}).status_code == 400)
 
+    # One visitor through two different proxies, and another one.
+    for event, chain in [("page_visit", "203.0.113.5, 10.0.0.1"), ("read_ok", "203.0.113.5, 10.0.0.2"),
+                         ("read_doubt", "203.0.113.9")]:
+        client.post("/api/track", json={"event": event}, headers={"X-Forwarded-For": chain})
+    with analytics._connect() as conn:
+        analytics._run(conn, "INSERT INTO events (event_type, timestamp, ip_address) VALUES (?, ?, ?)",
+                       ("read_none", "2020-01-01T00:00:00+00:00", "203.0.113.7"))
+    check("the public totals leave out how readings ended",
+          set(client.get("/api/analytics").get_json()) == {*analytics.PUBLIC_EVENTS, "total_events"})
+
     os.environ.pop("ANALYTICS_TOKEN", None)
     check("events endpoint disabled without a configured token",
           client.get("/api/analytics/events").status_code == 403)
 
+    check("summary is closed without a configured token",
+          client.get("/api/analytics/summary", headers={"Authorization": "Bearer "}).status_code == 403)
+
     os.environ["ANALYTICS_TOKEN"] = "test-token"
+    owner = {"Authorization": "Bearer test-token"}
+    check("summary rejects a wrong token, in any alphabet",
+          all(client.get("/api/analytics/summary", headers={"Authorization": f"Bearer {t}"}).status_code == 403
+              for t in ["wrong", "clé"]))
+    summary = client.get("/api/analytics/summary?days=7", headers=owner).get_json()
+    check("summary counts each visitor once, whatever the proxies",
+          summary["visitors"] == 3 and summary["days"][0]["visitors"] == 3)
+    check("summary counts how readings ended, per day",
+          len(summary["days"]) == 1 and summary["days"][0]["read_ok"] == 1 and summary["totals"]["read_doubt"] == 1)
+    check("summary leaves out older days but knows the first one",
+          summary["totals"]["read_none"] == 0 and summary["since"] == "2020-01-01")
+    check("summary says whether the counts are permanent",
+          summary["permanent"] is bool(analytics.DATABASE_URL))
     check("events endpoint accepts the correct bearer token",
           client.get("/api/analytics/events",
                      headers={"Authorization": "Bearer test-token"}).status_code == 200)

@@ -46,5 +46,30 @@ export interface AnalyticsStats {
     preview_click: number
 }
 
-/** Tracked event names the backend accepts */
-export type TrackedEvent = keyof AnalyticsStats
+/**
+ * Event names the backend accepts (EVENT_TYPES in analytics.py). A name is all that is
+ * ever sent, so an event cannot carry anything from a statement.
+ */
+export type TrackedEvent =
+    | keyof AnalyticsStats
+    | 'read_ok'
+    | 'read_doubt'
+    | 'read_unchecked'
+    | 'read_none'
+    | 'read_failed'
+    | 'scan'
+    | 'locked'
+    | 'columns_open'
+    | 'upload_click'
+
+/** What the owner sees (GET /api/analytics/summary) */
+export interface UsageSummary {
+    /** False when the counts are lost with the next restart of the server */
+    permanent: boolean
+    /** Day of the first event, as YYYY-MM-DD */
+    since: string | null
+    visitors: number
+    totals: Record<TrackedEvent, number>
+    /** Newest first, without the days on which nothing happened */
+    days: ({ day: string; visitors: number } & Record<TrackedEvent, number>)[]
+}
