@@ -117,6 +117,8 @@ export default function App() {
     const [columnsOpen, setColumnsOpen] = useState(false)
     const [unlocking, setUnlocking] = useState(false)
     const [passwordWrong, setPasswordWrong] = useState(false)
+    /** True once this file was sent to the server, even if it is read here again later. */
+    const [uploaded, setUploaded] = useState(false)
     /** The password that opened the file. Only the server reader needs it again. */
     const password = useRef('')
     /** The work in hand. Starting something else, or Stop, ends it. */
@@ -161,6 +163,7 @@ export default function App() {
         setShowPages(false)
         setUnlocking(false)
         setPasswordWrong(false)
+        setUploaded(false)
         setStage('start')
     }
 
@@ -258,6 +261,7 @@ export default function App() {
     const handleUseServer = () =>
         readAgain(async (signal) => {
             if (!file) return
+            setUploaded(true)
             setProgress({ message: 'Waiting for the server reader', done: null })
             setStage('reading')
             const formData = new FormData()
@@ -404,7 +408,7 @@ export default function App() {
 
                 <AppHeader
                     fileName={file?.name ?? null}
-                    place={byServer ? 'Read by the server' : 'Read on this device'}
+                    uploaded={uploaded}
                     isDark={themeMode === 'dark'}
                     onOpenAnother={openPicker}
                     onLeave={() => {
@@ -490,10 +494,10 @@ export default function App() {
                                         asked={check?.row ?? null}
                                         aside={
                                             <Button
-                                                onClick={byServer ? () => handleRead(false, 'The statement was read on this device again.') : openColumns}
+                                                onClick={byServer ? () => handleRead(false, 'The statement was read again on this device.') : openColumns}
                                                 sx={{ ml: 'auto', mr: -1 }}
                                             >
-                                                {byServer ? 'Read on this device again' : 'Columns are wrong?'}
+                                                {byServer ? 'Read again on this device' : 'Columns are wrong?'}
                                             </Button>
                                         }
                                         onSelect={(row) => {

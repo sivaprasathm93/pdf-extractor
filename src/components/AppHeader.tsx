@@ -1,5 +1,5 @@
 /**
- * AppHeader — the name of the app, the open file, and where that file is being read.
+ * AppHeader — the name of the app, the open file, and whether that file has left this device.
  */
 
 import { Box, Button, ButtonBase, IconButton, Typography } from '@mui/material'
@@ -9,8 +9,8 @@ import { DISPLAY } from '../theme'
 
 interface AppHeaderProps {
     fileName: string | null
-    /** Says where the rows on screen came from. */
-    place: string
+    /** The open file was sent to the server. */
+    uploaded: boolean
     isDark: boolean
     onOpenAnother: () => void
     onLeave: () => void
@@ -25,7 +25,7 @@ const Mark = () => (
     </svg>
 )
 
-export default function AppHeader({ fileName, place, isDark, onOpenAnother, onLeave, onToggleTheme }: AppHeaderProps) {
+export default function AppHeader({ fileName, uploaded, isDark, onOpenAnother, onLeave, onToggleTheme }: AppHeaderProps) {
     const name = (
         <>
             <Mark />
@@ -74,7 +74,7 @@ export default function AppHeader({ fileName, place, isDark, onOpenAnother, onLe
                 variant="caption"
                 sx={{ display: { xs: 'none', md: 'block' }, ml: 'auto', whiteSpace: 'nowrap', color: 'tone.muted' }}
             >
-                {place}
+                {uploaded ? 'You uploaded this PDF to the server' : 'Your PDF stays on this device'}
             </Typography>
             <IconButton
                 onClick={onToggleTheme}

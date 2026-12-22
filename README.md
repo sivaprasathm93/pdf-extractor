@@ -1,20 +1,45 @@
 # 📄 PDF Extractor
 
-A web application that turns bank and card statement PDFs into Excel tables, inside your browser.
+Turns bank and card statement PDFs into Excel tables, inside your browser. The
+PDF is not uploaded, and every row is checked against the statement's own
+balance or totals, so you can see what to trust.
+
+![A statement beside its table. One balance does not add up: the app shows the sum, marks the printed line and suggests the right figure.](docs/check.png)
+
+<sub>All pictures show made-up statements.</sub>
+
+## How to use it
+
+1. **Choose or drop a PDF.** Reading starts at once. A locked file asks for its password.
+2. **Read the headline.** "All 46 rows add up" means you are done. Otherwise the app
+   asks about one doubtful row at a time: accept its suggestion, keep the row as
+   printed, or type the right value into the table. Every change has **Undo**.
+3. **Download Excel or CSV.** Dates and amounts are real dates and numbers.
+
+If the table looks wrong, press **Columns are wrong?** and say what each column holds.
+
+| Columns screen | On a phone |
+|----------------|------------|
+| <img src="docs/columns.png" width="560" alt="Each printed column with a choice above its first rows"> | <img src="docs/phone.png" width="220" alt="The question about a doubtful row on a phone"> |
 
 ## Features
 
-- **🔒 Reads on your device** — The PDF is opened, read, previewed and exported in the browser, not uploaded
-- **📥 One step** — Pick or drop a statement and it is read at once (password-protected files too)
+- **🔒 Private** — Reading, checking and exporting happen on your device
 - **📊 Any layout** — Finds the table by position, so it does not depend on one bank's layout
-- **✅ Balance check** — Every row is checked against the running balance, or a card's printed totals
-- **🔍 One question per doubt** — Shows the sum behind a doubtful row and offers a correction only if it makes the statement add up better
-- **✏️ Corrections** — Click any value to fix it, or say what each column holds. Every change has Undo
-- **🖨️ Scanned statements** — Pages without text are read with OCR, also in the browser
-- **👁️ Statement beside the table** — The printed line of the row you look at is marked
-- **📱 Phones** — Each row becomes an entry of two lines
-- **📤 Export** — Real dates and numbers in `.xlsx`, or `.csv`
-- **🌙 Dark Mode** — Toggle between light and dark themes
+- **✅ Balance check** — Compares every row with the running balance, or with a card's printed totals
+- **🔍 Tested suggestions** — Offers a correction only if it leaves fewer rows in doubt
+- **🧾 Missing amounts** — Works out a card amount that could not be read from the printed totals
+- **🖨️ Scans** — Reads pages without text with OCR, also in the browser
+- **👁️ Statement beside the table** — Marks the printed line of the row you look at
+- **📱 Phones and dark mode** — Shows each row as an entry of two lines on small screens
+
+## Contents
+
+[Supported banks](#supported-banks) · [Architecture](#architecture) ·
+[Project structure](#project-structure) · [Getting started](#getting-started) ·
+[Security and privacy](#security--privacy) · [Deployment](#deployment) ·
+[Adding a bank](#adding-support-for-a-new-bank) · [Troubleshooting](#troubleshooting) ·
+[Author](#author)
 
 ## Supported Banks
 
@@ -107,7 +132,7 @@ pdf-extractor/
 ├── src/
 │   ├── components/
 │   │   ├── AppHeader.tsx    # Name, open file & dark mode toggle
-│   │   ├── AppFooter.tsx    # Usage counters
+│   │   ├── AppFooter.tsx    # GitHub links & usage counters
 │   │   ├── StartScreen.tsx  # Choose or drop a PDF
 │   │   ├── LockedScreen.tsx # Asks for the password
 │   │   ├── ReadingScreen.tsx # Progress, with Stop
@@ -133,6 +158,7 @@ pdf-extractor/
 │   ├── types.ts            # Shared TypeScript interfaces
 │   ├── main.tsx            # React entry point
 │   └── index.css           # Fonts, reset & progress bar
+├── docs/                   # Pictures for this file
 ├── tests/                  # Engine tests, browser test and made-up statements
 ├── scripts/copy-assets.mjs # Copies pdf.js and OCR files into public/vendor
 ├── index.html              # HTML entry point
@@ -151,16 +177,18 @@ pdf-extractor/
 ### Prerequisites
 
 - **Node.js** (v22.13+) — [Download](https://nodejs.org/)
-- **Python 3.12** — [Download](https://www.python.org/downloads/)
+- **Python 3.12**, only for the backend — [Download](https://www.python.org/downloads/)
 
 ### Installation
 
-1. **Install frontend dependencies:**
+1. **Get the code and install the frontend dependencies:**
    ```bash
+   git clone https://github.com/sivaprasathm93/pdf-extractor.git
+   cd pdf-extractor
    npm install
    ```
 
-2. **Install backend dependencies:**
+2. **Optional: install backend dependencies:**
    ```bash
    pip install -r backend/requirements.txt
    ```
@@ -242,7 +270,6 @@ else carries `{"error": "…"}` with a 4xx/5xx status.
 | `ANALYTICS_TOKEN` | Bearer token for `/api/analytics/events`. Unset = endpoint disabled. |
 | `ENABLE_DEBUG_ENDPOINT` | Set to `1`/`true` to enable `POST /api/debug`. Unset = endpoint returns 404. Leave off in production: it returns raw statement contents. |
 
-
 ## Tech Stack
 
 | Layer | Technology |
@@ -268,7 +295,6 @@ Bank statements are sensitive, so the data handling rules are deliberately stric
   with the app.
 - **Uploading is a separate, labelled button.** The points below on uploads,
   previews and decryption apply only to files sent with it, or by other API clients.
-
 - **Uploads are isolated per request.** Each upload gets a random 32-character
   hex id and is stored as `<id>.pdf` in a process-local temp directory. Two users
   uploading at the same time can never see or overwrite each other's file.
@@ -367,7 +393,14 @@ fix the engine until it passes.
 | The build cannot connect to a new API address | The security policy is written at build time. Set `VITE_API_URL` before building. |
 | `tsc` reports missing React types | Run `npm install` — `@types/react` and `@types/react-dom` are dev dependencies. |
 | "File is too large. The limit is 50 MB." | Uploads are capped by `MAX_UPLOAD_MB` in `app.py`. |
+| The footer shows no counters | The backend is not running or cannot be reached. Everything else still works. |
 | Footer counters reset to zero | The analytics DB is a local file and the host wiped it (normal on Render's free tier after a deploy). |
+
+## Author
+
+Made by [sivaprasathm93](https://github.com/sivaprasathm93). Questions and bug reports are
+welcome as [issues](https://github.com/sivaprasathm93/pdf-extractor/issues). Never attach a
+real statement: **Save report** in the app writes a file with names and numbers hidden.
 
 ## License
 

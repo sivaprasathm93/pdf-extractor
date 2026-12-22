@@ -25,7 +25,7 @@ for (const channel of ['msedge', 'chrome']) {
 }
 assert(browser, 'Edge or Chrome is needed for this test')
 
-const stats = { page_visit: 1, extract_click: 1, export_click: 1, preview_click: 1 }
+const stats = { page_visit: 1250, extract_click: 1, export_click: 0, preview_click: 1 }
 
 /** Opens the page, records its requests and stands in for the API so nothing real is counted. */
 async function open(options = {}) {
@@ -113,6 +113,9 @@ function pdfOf(lines) {
 const scenarios = {
     async 'a card statement is read, previewed and exported without leaving the page'() {
         const { page, check } = await open({ timezoneId: 'Asia/Kolkata' })
+        await page.getByText('1,250 visits, 1 statement read, 0 files saved').waitFor()
+        assert.equal(await page.getByRole('link', { name: 'sivaprasathm93 on GitHub' }).getAttribute('href'), 'https://github.com/sivaprasathm93')
+        assert.equal(await page.getByRole('link', { name: 'Source code' }).getAttribute('href'), 'https://github.com/sivaprasathm93/pdf-extractor')
         await page.screenshot({ path: `${OUT}/start.png` })
         await choose(page, 'hdfc-card')
         await verdict(page).waitFor()
@@ -327,14 +330,23 @@ const scenarios = {
         await choose(page, 'tampered')
         await verdict(page).waitFor()
         assert.equal(sent.filter((r) => r.url.endsWith('/upload')).length, 0)
+        await page.getByText('Your PDF stays on this device').waitFor()
         await button(page, 'Columns are wrong?').click()
         await button(page, 'Upload PDF').click()
         await headline(page, '1 of 2 rows add up').waitFor()
         assert.equal(sent.filter((r) => r.url.endsWith('/upload')).length, 1)
-        await button(page, 'Read on this device again').click()
+        await button(page, 'Read again on this device').click()
         await headline(page, '2 of 20 rows need checking').waitFor()
+        // Reading it here again does not take the upload back.
+        await page.getByText('You uploaded this PDF to the server').waitFor()
+        await page.screenshot({ path: `${OUT}/uploaded.png` })
         await button(page, 'Undo').click()
         await headline(page, '1 of 2 rows add up').waitFor()
+        assert.equal(sent.filter((r) => r.url.endsWith('/upload')).length, 1)
+        // Another file starts afresh.
+        await choose(page, 'hdfc-card')
+        await page.getByText('Your PDF stays on this device').waitFor()
+        await verdict(page).waitFor()
         assert.equal(sent.filter((r) => r.url.endsWith('/upload')).length, 1)
     },
 
