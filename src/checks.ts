@@ -5,6 +5,7 @@
  * a copy of the statement, and it is offered only when fewer rows are in doubt afterwards.
  */
 
+import { NOT_THE_DIFFERENCE, skippedNote } from './engine/notes'
 import { fromUnits, toUnits } from './engine/reconcile'
 import type { Place, Transaction } from './engine/types'
 import { formatDay, formatMoney, gapOf, isFlagged, isOpen, withRows, type Statement } from './statement'
@@ -31,6 +32,8 @@ export interface Check {
     /** Row in doubt, or null when the doubt is about a line outside the table. */
     row: number | null
     place?: Place
+    /** The question is about lines that were left out of the table. */
+    leftOut?: boolean
     title: string
     text: string
     sum: SumLine[]
@@ -102,7 +105,7 @@ function balanceCheck(statement: Statement, row: number): Check {
     const amountDigits = Math.sign(newFlow) === Math.sign(flowOf(t)) ? digitsApart(newFlow, flowOf(t)) : 99
 
     /** `figure` names the corrected value, for when two corrections fit equally well. */
-    type Option = { after: Statement; digits: number; figure?: string; make: () => Pick<Check, 'title' | 'text' | 'sum' | 'use'> & { place?: Place; keep?: Choice } }
+    type Option = { after: Statement; digits: number; figure?: string; make: () => Pick<Check, 'title' | 'text' | 'sum' | 'use' | 'leftOut'> & { place?: Place; keep?: Choice } }
     const options: Option[] = []
 
     /** Names the other rows that a correction puts right. */
@@ -209,6 +212,7 @@ function balanceCheck(statement: Statement, row: number): Check {
             // One wrong digit in this row is still the simpler story.
             digits: 1.5,
             make: () => ({
+                leftOut: true,
                 place: line.place,
                 title: 'One line has no readable amount',
                 text: `${nameOf(line)}, is marked on the statement. An amount of ${size} would make the balances add up.`,
@@ -310,6 +314,7 @@ function gapCheck(statement: Statement): Check | null {
         if ((gap.kind === 'net' || gap.missing > 0) && after.result.transactions.every((t) => t.status === 'ok')) {
             return {
                 row: null,
+                leftOut: true,
                 place: line.place,
                 title: 'One line has no readable amount',
                 text: `${nameOf(line)}, is marked on the statement. An amount of ${size} would close the gap.`,
@@ -326,6 +331,7 @@ function gapCheck(statement: Statement): Check | null {
     }
     return {
         row: null,
+        leftOut: skipped.length > 0,
         place: skipped[0]?.place,
         title: 'The rows do not match the printed totals',
         text: skipped.length
@@ -359,4 +365,10 @@ export function nextCheck(statement: Statement, picked: number | null): Check | 
         sum: [],
         keep: keepChoice(statement, row),
     }
+}
+
+/** Remarks about the whole statement, without those that the verdict or the question makes. */
+export function remarks({ result }: Statement, check: Check | null): string[] {
+    const said = [gapOf(result) && NOT_THE_DIFFERENCE, check?.leftOut && skippedNote(result.skipped.length)]
+    return result.warnings.filter((w) => !said.includes(w))
 }

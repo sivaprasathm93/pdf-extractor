@@ -142,3 +142,21 @@ test('every row knows where it stands on its page', async () => {
         }
     }
 })
+
+test('the first rows are shown as printed under each column, also when no row could be read', async () => {
+    const pages = await readPdf('hdfc-account')
+    const { result } = interpret(pages)
+    expect(result.samples).toHaveLength(4)
+    expect(result.samples[0]).toEqual([
+        '01/01/2026',
+        'IMPS-600504205743-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 01/01/2026 Ref 600504205743',
+        '1,188.58',
+        '0.00',
+        '83,312.17',
+    ])
+    // With every column left out nothing can be read, but the user still has to see what they hold.
+    const nothing = interpret(pages, { roles: result.columns.map(() => 'ignore') }).result
+    expect(nothing.transactions).toHaveLength(0)
+    expect(nothing.samples[0]).toContain('01/01/2026')
+    expect(nothing.columns).toHaveLength(result.columns.length)
+})

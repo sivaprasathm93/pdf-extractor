@@ -67,6 +67,7 @@ export function fromServer(rows: ServerRow[]): Statement {
     const result: StatementResult = {
         transactions,
         columns: [],
+        samples: [],
         extraLabels: [],
         openingBalance: null,
         closingBalance: (newestFirst ? transactions[0] : transactions.at(-1))?.balance ?? null,
@@ -148,9 +149,26 @@ const moneyFormat = new Intl.NumberFormat(undefined, { minimumFractionDigits: 2,
 const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
 const dateFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
 
+const longFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' })
+
 export const formatMoney = (n: number) => moneyFormat.format(n)
 export const formatDay = (iso: string) => dayFormat.format(new Date(`${iso}T00:00:00Z`))
 export const formatDate = (iso: string) => dateFormat.format(new Date(`${iso}T00:00:00Z`))
+export const formatDayInFull = (iso: string) => longFormat.format(new Date(`${iso}T00:00:00Z`))
+
+/** A printed date that means one day when read day first and another when read month first. */
+export function unclearDate({ pages, result }: Statement): { printed: string; DMY: string; MDY: string } | null {
+    if (!result.dateOrderAmbiguous) return null
+    const texts = [...result.samples.flat(), ...pages.flatMap((p) => p.words.map((w) => w.text))]
+    for (const text of texts) {
+        const printed = text.match(/\b\d{1,2}[-/.]\d{1,2}[-/.](\d{4}|\d{2})\b/)?.[0]
+        const raw = printed && parseDate(printed)
+        if (!raw) continue
+        const [DMY, MDY] = [resolveDate(raw, 'DMY', null), resolveDate(raw, 'MDY', null)]
+        if (DMY && MDY && DMY !== MDY) return { printed, DMY, MDY }
+    }
+    return null
+}
 
 export interface Term {
     sign: '' | '+' | '−' | '='

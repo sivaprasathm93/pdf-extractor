@@ -548,6 +548,19 @@ function placeOf({ page, lines }: Draft): Place {
     }
 }
 
+/** The first entries as printed. Without entries, the first lines that could have been one. */
+function samplesOf(columns: Column[], blocks: Block[], drafts: Draft[]): string[][] {
+    const own = blocks.filter((b) => b.layout.columns === columns)
+    if (!own.length) return []
+    const { separators } = own[0].layout
+    const entries = drafts.filter((d) => d.columns === columns).map((d) => [...d.lines])
+    const lines = own.flatMap((b) => b.lines).filter((l) => l.tokens.some((t) => t.date || t.money)).map((l) => [l])
+    return (entries.length ? entries : lines).slice(0, 4).map((entry) => {
+        const tokens = entry.flatMap((l) => l.tokens)
+        return columns.map((_, at) => tokens.filter((t) => columnOf(t, separators) === at).map((t) => t.text).join(' '))
+    })
+}
+
 export function parseStatement(input: PageWords[], options: ParseOptions = {}): StatementResult {
     const decimal = detectDecimalMark(input.flatMap((p) => p.words.map((w) => w.text)))
     const pages = dropRepeated(input.map((p) => toLines(p, decimal)))
@@ -692,6 +705,7 @@ export function parseStatement(input: PageWords[], options: ParseOptions = {}): 
     return {
         transactions,
         columns: main,
+        samples: samplesOf(main, blocks, drafts),
         extraLabels: extraLabels.filter((l) => transactions.some((t) => t.extra[l])),
         openingBalance: opening === null ? null : fromUnits(opening),
         closingBalance: closing === null ? null : fromUnits(closing),

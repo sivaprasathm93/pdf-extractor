@@ -26,6 +26,9 @@ import { formatDate, formatDay, formatMoney, isFlagged, type Statement } from '.
 import EditableCell from './EditableCell'
 
 const PAGE = 100
+
+/** Where the table is this narrow, each row becomes an entry of two lines. */
+const NARROW = '@container (max-width: 599px)'
 const TIME = /[\s,]+(\d{1,2}:\d{2}(?::\d{2})?(?:\s?[ap]\.?m\.?)?)$/i
 
 /** What the last column says about a row. */
@@ -95,6 +98,75 @@ const textColumn = (label: string, width: number, key: 'description' | 'referenc
     edit: (t) => t[key],
     parse: (_, text) => ({ [key]: text.trim() }),
 })
+
+type Spot = 'title' | 'amount' | 'date' | 'balance' | 'more' | 'empty'
+
+/** Where a value stands in an entry on a narrow screen. */
+function spotOf(col: Column, t: Transaction): Spot {
+    if (col.label === 'Details') return 'title'
+    if (col.label === 'Date') return 'date'
+    if (!col.show(t)) return 'empty'
+    if (col.kind === 'balance') return 'balance'
+    // A row with both amounts is rare. The second one goes below, with its name.
+    if (col.kind === 'debit' || (col.kind === 'credit' && t.debit === null)) return 'amount'
+    return 'more'
+}
+
+const quiet = { fontSize: '0.875rem', fontWeight: 400, color: 'tone.muted' }
+const named = {
+    gridColumn: '1 / 3',
+    display: 'flex',
+    // MUI turns the order round in right-aligned cells.
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 2,
+    fontSize: '0.875rem',
+    '&::before': { content: 'attr(data-label)', flexShrink: 0, color: 'tone.muted', fontWeight: 400 },
+    '& > *': { width: 'auto', minWidth: 96, textAlign: 'right' },
+}
+
+/** The same table as a list of entries. Its roles are written out, since display drops them. */
+const ENTRIES = {
+    '& table, & tbody': { display: 'block' },
+    '& thead': { display: 'none' },
+    '& tbody tr': {
+        display: 'grid',
+        gridTemplateColumns: 'minmax(0, 1fr) minmax(72px, auto) 36px',
+        columnGap: 1.5,
+        rowGap: 0.25,
+        pl: 2,
+        pr: 0.5,
+        py: 1.25,
+        borderBottom: '1px solid',
+        borderColor: 'tone.rowLine',
+    },
+    '& tbody tr:last-child': { borderBottom: 0 },
+    '& tbody td': { display: 'block', p: 0, border: 0, minWidth: 0 },
+    '& tbody td button': { minHeight: 24 },
+    // An open field must not push the name aside.
+    '& :is(td[data-spot=amount], td[data-spot=balance]) .MuiInputBase-root': { width: 104 },
+    '& td[data-spot=title]': { gridArea: '1 / 1', fontSize: '1rem', fontWeight: 500 },
+    '& td[data-spot=amount]': { gridArea: '1 / 2', fontSize: '1rem', fontWeight: 600 },
+    '& td[data-spot=date]': { gridArea: '2 / 1', ...quiet },
+    '& td[data-spot=balance]': { gridArea: '2 / 2', ...quiet },
+    '& tr[data-flagged] td[data-spot=balance]': { color: 'warning.main' },
+    '& td[data-spot=more]': named,
+    // Empty values appear with their names once the entry is tapped, so they can be filled in.
+    '& td[data-spot=empty]': { display: 'none' },
+    '& tr[data-selected] td[data-spot=empty]': { ...named, '& > button': { minWidth: 96, borderBottom: '1px dashed', borderColor: 'tone.control', borderRadius: 0 } },
+    '& td[data-spot=status]': { gridColumn: '1 / 3' },
+    '& td[data-spot=quiet]': { display: 'none' },
+    '& td[data-spot=remove]': { gridArea: '1 / 3 / 3 / 4', '& button': { width: 36 } },
+    // The names of the main values are left for screen readers.
+    '& :is(td[data-spot=amount], td[data-spot=balance], td[data-spot=date])::before': {
+        content: 'attr(data-label) " "',
+        position: 'absolute',
+        width: 1,
+        height: 1,
+        overflow: 'hidden',
+        clipPath: 'inset(50%)',
+    },
+}
 
 /** Optional columns appear only when the statement has something in them. */
 function columnsFor(result: StatementResult): Column[] {
@@ -198,16 +270,17 @@ export default function TransactionTable({ statement, selected, asked, aside, on
                 <Typography variant="body2" sx={{ color: 'tone.muted' }}>Click any value to change it</Typography>
                 {aside}
             </Box>
+            <Box sx={{ containerType: 'inline-size' }}>
             <TableContainer
                 ref={region}
                 tabIndex={0}
                 role="region"
                 aria-label="Transactions"
-                sx={{ maxHeight: 'calc(100dvh - 32px)', bgcolor: 'background.paper', border: '1px solid', borderColor: 'tone.line', borderRadius: 1 }}
+                sx={{ maxHeight: 'calc(100dvh - 32px)', bgcolor: 'background.paper', border: '1px solid', borderColor: 'tone.line', borderRadius: 1, [NARROW]: { maxHeight: 'none', ...ENTRIES } }}
             >
-                <Table stickyHeader>
+                <Table stickyHeader role="table">
                     <TableHead>
-                        <TableRow>
+                        <TableRow role="row">
                             {columns.map((col) => (
                                 <TableCell key={col.label} align={col.align} sx={{ ...headCell, width: col.width }}>{col.label}</TableCell>
                             ))}
@@ -215,7 +288,7 @@ export default function TransactionTable({ statement, selected, asked, aside, on
                             <TableCell sx={{ ...headCell, width: 44 }} aria-label="Remove" />
                         </TableRow>
                     </TableHead>
-                    <TableBody>
+                    <TableBody role="rowgroup">
                         {visible.map((index) => {
                             const row = rows[index]
                             const flagged = isFlagged(row)
@@ -234,6 +307,7 @@ export default function TransactionTable({ statement, selected, asked, aside, on
                                     shown={col.show(row)}
                                     text={col.edit(row)}
                                     align={col.align}
+                                    missing={col.label === 'Date' ? 'Add date' : undefined}
                                     lines={col.kind === 'text' ? 2 : undefined}
                                     onSave={(typed) => {
                                         const changes = col.parse(row, typed)
@@ -250,8 +324,10 @@ export default function TransactionTable({ statement, selected, asked, aside, on
                             return (
                                 <TableRow
                                     key={index}
+                                    role="row"
                                     data-row={index}
                                     data-flagged={flagged || undefined}
+                                    data-selected={index === selected || undefined}
                                     // Covers a click, a tap and the Tab key alike.
                                     onFocus={() => onSelect(index)}
                                     onClick={() => onSelect(index)}
@@ -265,7 +341,10 @@ export default function TransactionTable({ statement, selected, asked, aside, on
                                         <TableCell
                                             key={col.label}
                                             align={col.align}
+                                            role="cell"
                                             data-kind={col.kind}
+                                            data-spot={spotOf(col, row)}
+                                            data-label={col.label}
                                             sx={{
                                                 fontSize: '0.9375rem',
                                                 color: col.kind === 'credit' ? 'success.main' : undefined,
@@ -284,13 +363,15 @@ export default function TransactionTable({ statement, selected, asked, aside, on
                                     ))}
                                     {showStatus && (
                                         <TableCell
+                                            role="cell"
                                             data-kind="status"
+                                            data-spot={flagged || row.changed ? 'status' : 'quiet'}
                                             sx={{ fontSize: '0.9375rem', whiteSpace: 'nowrap', color: standingColour, fontWeight: flagged ? 600 : 400 }}
                                         >
                                             {standingText}
                                         </TableCell>
                                     )}
-                                    <TableCell sx={{ p: '0 !important' }}>
+                                    <TableCell role="cell" data-spot="remove" sx={{ p: '0 !important' }}>
                                         <IconButton
                                             aria-label={`Remove the row of ${row.date ? formatDate(row.date) : 'unknown date'}, ${row.description}`}
                                             onClick={(e) => {
@@ -308,6 +389,7 @@ export default function TransactionTable({ statement, selected, asked, aside, on
                     </TableBody>
                 </Table>
             </TableContainer>
+            </Box>
             {listed.length > PAGE && (
                 <TablePagination
                     component="div"

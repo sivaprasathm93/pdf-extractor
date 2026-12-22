@@ -12,9 +12,9 @@ import axios from 'axios'
 import type { PDFDocumentProxy } from 'pdfjs-dist/legacy/build/pdf.mjs'
 
 import { DISPLAY, getTheme } from './theme'
-import type { ParseOptions } from './engine/types'
-import { nextCheck, type Choice } from './checks'
-import { fromServer, interpret, verdict, withRows, type Statement } from './statement'
+import type { ParseOptions, Role } from './engine/types'
+import { nextCheck, remarks, type Choice } from './checks'
+import { fromServer, interpret, unclearDate, formatDayInFull, verdict, withRows, type Statement } from './statement'
 import type { AnalyticsStats, Progress, TrackedEvent, UploadResponse } from './types'
 
 import AppHeader from './components/AppHeader'
@@ -25,7 +25,10 @@ import ReadingScreen from './components/ReadingScreen'
 import ResultHead from './components/ResultHead'
 import ChangeNotice from './components/ChangeNotice'
 import CheckCard from './components/CheckCard'
-import ColumnPanel from './components/ColumnPanel'
+import ColumnsScreen, { ROLE_NAMES } from './components/ColumnsScreen'
+import Downloads from './components/Downloads'
+import Notice from './components/Notice'
+import OtherWays from './components/OtherWays'
 import StatementLine from './components/StatementLine'
 import StatementPane, { type Mark } from './components/StatementPane'
 import TransactionTable from './components/TransactionTable'
@@ -111,6 +114,7 @@ export default function App() {
     const [dragging, setDragging] = useState(false)
     const [exporting, setExporting] = useState(false)
     const [showPages, setShowPages] = useState(false)
+    const [columnsOpen, setColumnsOpen] = useState(false)
     const [unlocking, setUnlocking] = useState(false)
     const [passwordWrong, setPasswordWrong] = useState(false)
     /** The password that opened the file. Only the server reader needs it again. */
@@ -135,6 +139,15 @@ export default function App() {
         setStatement(next)
         setPast([])
         setSelected(null)
+        setColumnsOpen(false)
+    }
+
+    /** Goes on with a changed statement. The one before it is kept for Undo. */
+    const correct = (after: Statement, done: string, row: number | null = null) => {
+        if (!statement) return
+        setPast([...past, { before: statement, done }])
+        setStatement(after)
+        setSelected(row === null ? null : { row, picked: false })
     }
 
     /** Leaves the current file. `next` is the one to go on with, if any. */
@@ -154,18 +167,20 @@ export default function App() {
     // These take what they work on as arguments: right after a file is chosen, the state
     // seen here still belongs to the file before it.
 
-    const readDocument = async (source: PDFDocumentProxy, signal: AbortSignal, forceOcr = false) => {
+    const readDocument = async (source: PDFDocumentProxy, signal: AbortSignal, again?: { forceOcr: boolean; done: string }) => {
         setProgress(OPENING)
         setStage('reading')
         trackEvent('extract_click')
         const { readPages } = await loadReader()
         const pages = await readPages(source, {
             signal,
-            forceOcr,
+            forceOcr: again?.forceOcr,
             onProgress: (step) => { if (!signal.aborted) setProgress(step) },
         })
         signal.throwIfAborted()
-        showStatement(interpret(pages))
+        if (again) correct(interpret(pages), again.done)
+        else showStatement(interpret(pages))
+        setColumnsOpen(false)
         setStage('result')
     }
 
@@ -222,7 +237,6 @@ export default function App() {
 
     /** Runs another reading of the open file. The rows on screen stay until it succeeds. */
     const readAgain = async (run: (signal: AbortSignal) => Promise<void>) => {
-        if (!mayLeave('Reading the statement again replaces the corrections you made by hand. Continue?')) return
         const signal = startWork()
         setError('')
         try {
@@ -234,8 +248,11 @@ export default function App() {
         }
     }
 
-    const handleRead = (forceOcr: boolean) =>
-        readAgain(async (signal) => { if (doc) await readDocument(doc, signal, forceOcr) })
+    /** Added when a new reading takes the place of rows that were corrected by hand. */
+    const replacing = statement?.edited ? ' Undo brings your corrections back.' : ''
+
+    const handleRead = (forceOcr: boolean, done: string) =>
+        readAgain(async (signal) => { if (doc) await readDocument(doc, signal, { forceOcr, done: done + replacing }) })
 
     /** The only path that sends the PDF away from this device. */
     const handleUseServer = () =>
@@ -253,7 +270,8 @@ export default function App() {
             signal.throwIfAborted()
             if (body.password_required) throw new Error('the server could not unlock it')
             if (!body.success) throw new Error(body.error || 'the server did not answer')
-            showStatement(fromServer(body.data ?? []))
+            correct(fromServer(body.data ?? []), `The server read the statement.${replacing}`)
+            setColumnsOpen(false)
             setStage('result')
         })
 
@@ -265,16 +283,31 @@ export default function App() {
 
     // ── Working with the result ──────────────────────────
 
-    const handleInterpret = (options: ParseOptions) => {
-        if (!statement || !mayLeave('Reading the statement again replaces the corrections you made by hand. Continue?')) return
-        showStatement(interpret(statement.pages, options))
+    const interpretAgain = (options: ParseOptions, done: string) => {
+        if (statement) correct(interpret(statement.pages, { ...statement.options, ...options }), done + replacing)
     }
 
-    const correct = (after: Statement, done: string, row: number | null) => {
+    const handleSetRole = (index: number, role: Role) => {
         if (!statement) return
-        setPast([...past, { before: statement, done }])
-        setStatement(after)
-        setSelected(row === null ? null : { row, picked: false })
+        const { columns } = statement.result
+        const roles = columns.map((c) => c.role)
+        // A role belongs to one column, so the previous holder takes the old one of this column.
+        const holder = roles.indexOf(role)
+        if (holder >= 0 && role !== 'other' && role !== 'ignore') roles[holder] = roles[index]
+        roles[index] = role
+        const name = columns[index].label || index + 1
+        interpretAgain({ roles }, role === 'ignore' ? `You left out the column ${name}.` : `You set the column ${name} to ${ROLE_NAMES[role]}.`)
+    }
+
+    /** Back to the columns as they were first read, with the corrections made until then. */
+    const asFirstRead = past.findIndex(({ before }, i) => {
+        const next = past[i + 1]?.before ?? statement
+        return next !== null && next.pages === before.pages && next.options !== before.options
+    })
+    const undoColumns = () => {
+        setStatement(past[asFirstRead].before)
+        setPast(past.slice(0, asFirstRead))
+        setSelected(null)
     }
 
     const undo = () => {
@@ -348,10 +381,21 @@ export default function App() {
     const show = (selected?.picked ? selectedPlace : check?.place) ?? selectedPlace
     const linePage = check?.place && statement?.pages[check.place.page - 1]
 
+    const unclear = statement && !statement.options.dateOrder ? unclearDate(statement) : null
+    const doubted = statement?.result.transactions.filter((t) => t.status === 'mismatch' && !t.kept).length ?? 0
+    const manyDoubts = statement !== null && doubted > Math.max(3, statement.result.transactions.length * 0.3)
+
     // ── Render ────────────────────────────────────────────
 
     const openPicker = () => picker.current?.click()
+    const ways = {
+        onReadAsPictures: () => handleRead(true, 'You had the pages read as pictures.'),
+        onSaveReport: handleSaveReport,
+        onUseServer: handleUseServer,
+    }
+    const openColumns = () => setColumnsOpen(true)
     const byServer = stage === 'result' && statement !== null && !statement.pages.length
+    const noRows = !statement?.result.transactions.length
     const announcement = stage === 'reading' ? progress.message : stage === 'result' && statement ? verdict(statement).text : ''
 
     return (
@@ -387,9 +431,19 @@ export default function App() {
                         />
                     )}
                     {stage === 'reading' && <ReadingScreen progress={progress} onStop={handleStop} />}
-                    {stage === 'result' && statement && (
+                    {stage === 'result' && statement && columnsOpen && (
+                        <ColumnsScreen
+                            {...ways}
+                            statement={statement}
+                            onSetRole={handleSetRole}
+                            onSetDateOrder={(dateOrder) => interpretAgain({ dateOrder }, `You set the dates to ${dateOrder === 'DMY' ? 'day' : 'month'} first.`)}
+                            onUndo={asFirstRead < 0 ? undefined : undoColumns}
+                            onBack={() => setColumnsOpen(false)}
+                        />
+                    )}
+                    {stage === 'result' && statement && !columnsOpen && (
                         <>
-                            <ResultHead statement={statement} busy={exporting} onExport={handleExport} />
+                            <ResultHead statement={statement} disabled={noRows || exporting} onExport={handleExport} />
                             <Box
                                 sx={{
                                     display: 'grid',
@@ -410,6 +464,10 @@ export default function App() {
                                 </Box>
                                 <Box sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 2 }}>
                                     {past.length > 0 && <ChangeNotice text={past.at(-1)!.done} onUndo={undo} />}
+                                    {/* So many doubts seldom come from misread figures. */}
+                                    {manyDoubts && !byServer && (
+                                        <Notice text="With so many rows in doubt, a column was probably taken for another." action="Check the columns" onAction={openColumns} />
+                                    )}
                                     {check && (
                                         <CheckCard
                                             check={check}
@@ -421,27 +479,50 @@ export default function App() {
                                             onChoose={choose}
                                         />
                                     )}
-                                    <ColumnPanel
-                                        // A new reading decides afresh whether the panel starts open.
-                                        key={byServer ? 'server' : 'device'}
-                                        statement={statement}
-                                        busy={false}
-                                        onInterpret={handleInterpret}
-                                        onReadAsPictures={() => handleRead(true)}
-                                        onSaveReport={handleSaveReport}
-                                        onUseServer={handleUseServer}
-                                        onReadAgain={() => handleRead(false)}
-                                    />
+                                    {remarks(statement, check).map((text) => <Notice key={text} text={text} />)}
+                                    {unclear && (
+                                        <Notice
+                                            text={`${unclear.printed} was read as ${formatDayInFull(unclear[statement.result.dateOrder])}. It could also be ${formatDayInFull(unclear[statement.result.dateOrder === 'DMY' ? 'MDY' : 'DMY'])}.`}
+                                            action="Change"
+                                            onAction={openColumns}
+                                        />
+                                    )}
+                                    {noRows && !byServer && <OtherWays {...ways} statement={statement} onSetColumns={openColumns} />}
                                     <TransactionTable
                                         statement={statement}
                                         selected={selected?.row ?? null}
                                         asked={check?.row ?? null}
+                                        aside={
+                                            <Button
+                                                onClick={byServer ? () => handleRead(false, 'The statement was read on this device again.') : openColumns}
+                                                sx={{ ml: 'auto', mr: -1 }}
+                                            >
+                                                {byServer ? 'Read on this device again' : 'Columns are wrong?'}
+                                            </Button>
+                                        }
                                         onSelect={(row) => {
                                             if (selected?.row !== row || !selected.picked) setSelected({ row, picked: true })
                                         }}
                                         onChange={(rows, done, row) => correct(withRows(statement, rows), done, row)}
                                     />
                                 </Box>
+                            </Box>
+                            <Box
+                                sx={{
+                                    display: { sm: 'none' },
+                                    position: 'sticky',
+                                    bottom: 0,
+                                    zIndex: 3,
+                                    mt: 'auto',
+                                    px: 2,
+                                    pt: 1.5,
+                                    pb: 'max(12px, env(safe-area-inset-bottom))',
+                                    bgcolor: 'background.paper',
+                                    borderTop: '1px solid',
+                                    borderColor: 'tone.line',
+                                }}
+                            >
+                                <Downloads disabled={noRows || exporting} onExport={handleExport} />
                             </Box>
                         </>
                     )}

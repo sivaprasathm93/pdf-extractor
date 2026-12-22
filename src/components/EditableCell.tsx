@@ -13,13 +13,15 @@ interface EditableCellProps {
     /** What editing starts from. */
     text: string
     align?: 'left' | 'right'
+    /** Asks for a value that every row should have. */
+    missing?: string
     /** Shows only this many lines until the field is opened. */
     lines?: number
     /** Returns a message when the typed text cannot be used. */
     onSave: (text: string) => string | null
 }
 
-export default function EditableCell({ label, shown, text, align = 'left', lines, onSave }: EditableCellProps) {
+export default function EditableCell({ label, shown, text, align = 'left', missing, lines, onSave }: EditableCellProps) {
     const [draft, setDraft] = useState<string | null>(null)
     const [problem, setProblem] = useState<string | null>(null)
     // Closing the field also blurs it, which must not save a second time.
@@ -45,7 +47,7 @@ export default function EditableCell({ label, shown, text, align = 'left', lines
         return (
             <ButtonBase
                 onClick={start}
-                aria-label={shown ? undefined : `${label}, empty`}
+                aria-label={shown || missing ? undefined : `${label}, empty`}
                 sx={{
                     display: 'block',
                     width: '100%',
@@ -67,7 +69,7 @@ export default function EditableCell({ label, shown, text, align = 'left', lines
                         {shown}
                     </Box>
                 ) : (
-                    shown
+                    shown || <Box component="span" sx={{ color: 'warning.main', textDecoration: 'underline' }}>{missing}</Box>
                 )}
             </ButtonBase>
         )

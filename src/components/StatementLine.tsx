@@ -37,7 +37,7 @@ interface Area {
     height: number
 }
 
-function Strip({ doc, page, area }: { doc: PDFDocumentProxy; page: number; area: Area }) {
+function Strip({ doc, page, area, share }: { doc: PDFDocumentProxy; page: number; area: Area; share: number }) {
     const canvas = useRef<HTMLCanvasElement>(null)
 
     useEffect(() => {
@@ -61,7 +61,7 @@ function Strip({ doc, page, area }: { doc: PDFDocumentProxy; page: number; area:
         }
     }, [doc, page, area])
 
-    return <Box component="canvas" ref={canvas} sx={{ display: 'block', width: '100%' }} />
+    return <Box component="canvas" ref={canvas} sx={{ display: 'block', width: `${share * 100}%`, ml: 'auto' }} />
 }
 
 export default function StatementLine({ doc, page, place }: StatementLineProps) {
@@ -73,17 +73,17 @@ export default function StatementLine({ doc, page, place }: StatementLineProps) 
         const height = Math.min(place.bottom - place.top, 60) + 2 * margin
         const gap = small ? middleGap(page, place) : null
         const ends = [place.x0 - margin, ...(gap === null ? [] : [gap]), place.x1 + margin]
-        // Both halves get the same width, so their print has the same size.
-        const width = Math.max(...ends.slice(1).map((x, i) => x - ends[i]))
-        return ends.slice(1).map((x, i) => ({ x: i ? x - width : ends[i], y, width, height }))
+        return ends.slice(1).map((x, i) => ({ x: ends[i], y, width: x - ends[i], height }))
     }, [page, place, small])
 
+    const widest = Math.max(...areas.map((a) => a.width))
     return (
         <Box sx={{ mt: 1.5 }}>
             <Box sx={{ mb: 0.5, fontSize: '0.875rem', color: 'tone.muted' }}>On your statement</Box>
             <Box role="img" aria-label="The printed line" sx={{ bgcolor: '#fff', borderRadius: 0.5, overflow: 'hidden' }}>
+                {/* The narrower half stays narrower, so the print has one size. */}
                 {/* A new canvas for each strip: pdf.js refuses to draw twice on one that is in use. */}
-                {areas.map((area) => <Strip key={`${place.page} ${area.x} ${area.y} ${area.width}`} doc={doc} page={place.page} area={area} />)}
+                {areas.map((area) => <Strip key={`${place.page} ${area.x} ${area.y} ${area.width}`} doc={doc} page={place.page} area={area} share={area.width / widest} />)}
             </Box>
         </Box>
     )

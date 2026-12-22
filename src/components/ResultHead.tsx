@@ -2,22 +2,22 @@
  * ResultHead — how far the table can be trusted, the sum behind that, and the downloads.
  */
 
-import { Box, Button, Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import { useEffect, useRef } from 'react'
 import { formatMoney, period, terms, verdict, type Statement } from '../statement'
+import Downloads, { type DownloadsProps } from './Downloads'
 
-interface ResultHeadProps {
+interface ResultHeadProps extends DownloadsProps {
     statement: Statement
-    busy: boolean
-    onExport: (kind: 'xlsx' | 'csv') => void
 }
 
 const TONES = { good: 'success.main', bad: 'warning.main', neutral: 'text.primary' }
 
-export default function ResultHead({ statement, busy, onExport }: ResultHeadProps) {
+export default function ResultHead({ statement, ...downloads }: ResultHeadProps) {
     const { text, detail, tone } = verdict(statement)
     const heading = useRef<HTMLHeadingElement>(null)
-    const none = !statement.result.transactions.length
+    const sum = terms(statement)
+    const last = sum.at(-1)?.sign === '=' ? sum.at(-1)! : null
 
     // The reading screen has gone, and the keyboard focus with it.
     useEffect(() => heading.current?.focus(), [])
@@ -42,10 +42,13 @@ export default function ResultHead({ statement, busy, onExport }: ResultHeadProp
                     {text}
                 </Typography>
                 <Typography variant="body2" sx={{ mt: 0.25, color: 'tone.muted' }}>
-                    {[period(statement), detail].filter(Boolean).join('. ')}
+                    {period(statement)}
+                    {/* A phone has no room for the whole sum, so it shows how it ends. */}
+                    {last && <Box component="span" sx={{ display: { sm: 'none' } }}>, {last.label === 'Closing' ? 'closing balance' : last.label.toLowerCase()} {formatMoney(last.value)}</Box>}
+                    {detail && (sum.length ? `. ${detail}` : detail)}
                 </Typography>
-                <Box component="dl" sx={{ display: 'flex', flexWrap: 'wrap', gap: '8px 14px', m: 0, mt: 1, fontVariantNumeric: 'tabular-nums' }}>
-                    {terms(statement).map(({ sign, label, value }) => (
+                <Box component="dl" sx={{ display: { xs: 'none', sm: 'flex' }, flexWrap: 'wrap', gap: '8px 14px', m: 0, mt: 1, fontVariantNumeric: 'tabular-nums' }}>
+                    {sum.map(({ sign, label, value }) => (
                         <Box key={label} sx={{ display: 'flex', alignItems: 'flex-end', gap: 1.75 }}>
                             {sign && <Box aria-hidden="true" sx={{ fontSize: '1.125rem', color: 'tone.muted' }}>{sign}</Box>}
                             <div>
@@ -56,12 +59,8 @@ export default function ResultHead({ statement, busy, onExport }: ResultHeadProp
                     ))}
                 </Box>
             </Box>
-            <Box sx={{ display: 'flex', gap: 1.5, width: { xs: '100%', sm: 'auto' } }}>
-                <Button variant="contained" disabled={none || busy} onClick={() => onExport('xlsx')} sx={{ flexGrow: 1 }}>
-                    Download Excel
-                </Button>
-                <Button variant="outlined" disabled={none || busy} onClick={() => onExport('csv')}>CSV</Button>
-            </Box>
+            {/* On a phone they stay at the bottom of the screen instead. */}
+            <Box sx={{ display: { xs: 'none', sm: 'block' } }}><Downloads {...downloads} /></Box>
         </Box>
     )
 }

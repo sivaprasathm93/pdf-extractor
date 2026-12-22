@@ -21,8 +21,9 @@ export default function CheckCard({ check, line, onChoose }: CheckCardProps) {
             component="section"
             aria-labelledby="check-title"
             sx={{
-                display: 'flex',
-                flexWrap: 'wrap',
+                display: 'grid',
+                // The sum stands beside the question, and above the buttons where it is narrow.
+                gridTemplateColumns: { xs: 'minmax(0, 1fr)', sm: sum.length ? 'minmax(0, 1fr) 252px' : 'minmax(0, 1fr)' },
                 gap: '16px 32px',
                 p: { xs: 2, sm: 3 },
                 bgcolor: 'tone.checkTint',
@@ -31,18 +32,13 @@ export default function CheckCard({ check, line, onChoose }: CheckCardProps) {
                 borderRadius: 1,
             }}
         >
-            <Box sx={{ flex: '1 1 360px', minWidth: 0 }}>
+            <div>
                 <Typography variant="h2" id="check-title">{title}</Typography>
                 <Typography sx={{ mt: 0.75, color: 'tone.soft' }}>{text}</Typography>
                 {line}
-                <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, mt: 2, '& > button': { flexGrow: { xs: 1, sm: 0 } } }}>
-                    {use && <Button variant={or ? 'outlined' : 'contained'} onClick={() => onChoose(use)}>{use.label}</Button>}
-                    {or && <Button variant="outlined" onClick={() => onChoose(or)}>{or.label}</Button>}
-                    {keep && <Button variant="outlined" onClick={() => onChoose(keep)}>{keep.label}</Button>}
-                </Box>
-            </Box>
+            </div>
             {sum.length > 0 && (
-                <Box component="dl" sx={{ flex: { xs: '1 1 100%', sm: '0 1 252px' }, m: 0, display: 'flex', flexDirection: 'column', gap: 0.5, fontVariantNumeric: 'tabular-nums' }}>
+                <Box component="dl" sx={{ gridRow: { sm: '1 / 3' }, gridColumn: { sm: 2 }, alignSelf: 'start', m: 0, display: 'flex', flexDirection: 'column', gap: 0.5, fontVariantNumeric: 'tabular-nums' }}>
                     {sum.map(({ label, value, sign, kind }) => (
                         <Box
                             key={label}
@@ -61,6 +57,11 @@ export default function CheckCard({ check, line, onChoose }: CheckCardProps) {
                     ))}
                 </Box>
             )}
+            <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1.5, '& > button': { flexGrow: { xs: 1, sm: 0 } } }}>
+                {use && <Button variant={or ? 'outlined' : 'contained'} onClick={() => onChoose(use)}>{use.label}</Button>}
+                {or && <Button variant="outlined" onClick={() => onChoose(or)}>{or.label}</Button>}
+                {keep && <Button variant="outlined" onClick={() => onChoose(keep)}>{keep.label}</Button>}
+            </Box>
         </Box>
     )
 }

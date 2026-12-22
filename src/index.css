@@ -70,3 +70,10 @@ progress:indeterminate {
         --slide-time: 10s;
     }
 }
+
+/* On a phone the downloads stay at the bottom, and must not cover what has the focus. */
+@media (max-width: 599px) {
+    html {
+        scroll-padding-block-end: 96px;
+    }
+}

@@ -86,6 +86,8 @@ export interface PrintedTotals {
 export interface StatementResult {
     transactions: Transaction[]
     columns: Column[]
+    /** The first entries as printed, with one text for each of the columns. */
+    samples: string[][]
     extraLabels: string[]
     openingBalance: number | null
     closingBalance: number | null
