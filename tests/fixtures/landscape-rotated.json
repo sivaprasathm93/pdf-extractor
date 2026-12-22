@@ -1,0 +1,205 @@
+{
+ "opening": 10000.0,
+ "rows": [
+  {
+   "date": "2024-10-03",
+   "description": "Online transfer to savings",
+   "debit": null,
+   "credit": 72955.64,
+   "balance": 82955.64,
+   "page": 1
+  },
+  {
+   "date": "2024-10-03",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 78608.13,
+   "credit": null,
+   "balance": 4347.51,
+   "page": 1
+  },
+  {
+   "date": "2024-10-03",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 88353.82,
+   "balance": 92701.33,
+   "page": 1
+  },
+  {
+   "date": "2024-10-03",
+   "description": "ATM WDL MG ROAD",
+   "debit": 328.67,
+   "credit": null,
+   "balance": 92372.66,
+   "page": 1
+  },
+  {
+   "date": "2024-10-05",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": null,
+   "credit": 65022.86,
+   "balance": 157395.52,
+   "page": 1
+  },
+  {
+   "date": "2024-10-06",
+   "description": "ATM WDL MG ROAD",
+   "debit": 30304.86,
+   "credit": null,
+   "balance": 127090.66,
+   "page": 1
+  },
+  {
+   "date": "2024-10-07",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": null,
+   "credit": 74760.65,
+   "balance": 201851.31,
+   "page": 1
+  },
+  {
+   "date": "2024-10-07",
+   "description": "Coffee & Co",
+   "debit": 33707.73,
+   "credit": null,
+   "balance": 168143.58,
+   "page": 1
+  },
+  {
+   "date": "2024-10-07",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 93103.92,
+   "credit": null,
+   "balance": 75039.66,
+   "page": 1
+  },
+  {
+   "date": "2024-10-09",
+   "description": "Cheque deposit",
+   "debit": 767.17,
+   "credit": null,
+   "balance": 74272.49,
+   "page": 1
+  },
+  {
+   "date": "2024-10-09",
+   "description": "Online transfer to savings",
+   "debit": null,
+   "credit": 6326.21,
+   "balance": 80598.7,
+   "page": 1
+  },
+  {
+   "date": "2024-10-11",
+   "description": "Online transfer to savings",
+   "debit": null,
+   "credit": 95.41,
+   "balance": 80694.11,
+   "page": 1
+  },
+  {
+   "date": "2024-10-12",
+   "description": "Coffee & Co",
+   "debit": 789.14,
+   "credit": null,
+   "balance": 79904.97,
+   "page": 1
+  },
+  {
+   "date": "2024-10-12",
+   "description": "Cheque deposit",
+   "debit": 579.74,
+   "credit": null,
+   "balance": 79325.23,
+   "page": 1
+  },
+  {
+   "date": "2024-10-13",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 42185.02,
+   "balance": 121510.25,
+   "page": 1
+  },
+  {
+   "date": "2024-10-13",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": null,
+   "credit": 45799.7,
+   "balance": 167309.95,
+   "page": 1
+  },
+  {
+   "date": "2024-10-15",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": 30542.9,
+   "credit": null,
+   "balance": 136767.05,
+   "page": 1
+  },
+  {
+   "date": "2024-10-16",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 294.16,
+   "balance": 137061.21,
+   "page": 1
+  },
+  {
+   "date": "2024-10-16",
+   "description": "ATM WDL MG ROAD",
+   "debit": 44917.26,
+   "credit": null,
+   "balance": 92143.95,
+   "page": 1
+  },
+  {
+   "date": "2024-10-17",
+   "description": "Online transfer to savings",
+   "debit": 41501.58,
+   "credit": null,
+   "balance": 50642.37,
+   "page": 1
+  },
+  {
+   "date": "2024-10-18",
+   "description": "Cheque deposit",
+   "debit": 28902.02,
+   "credit": null,
+   "balance": 21740.35,
+   "page": 1
+  },
+  {
+   "date": "2024-10-18",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 91813.81,
+   "balance": 113554.16,
+   "page": 1
+  },
+  {
+   "date": "2024-10-19",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 28816.02,
+   "balance": 142370.18,
+   "page": 1
+  },
+  {
+   "date": "2024-10-19",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": null,
+   "credit": 4.7,
+   "balance": 142374.88,
+   "page": 1
+  },
+  {
+   "date": "2024-10-19",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": null,
+   "credit": 77181.7,
+   "balance": 219556.58,
+   "page": 1
+  }
+ ]
+}

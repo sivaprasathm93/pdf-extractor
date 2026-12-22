@@ -1,0 +1,285 @@
+{
+ "opening": 8044.1,
+ "rows": [
+  {
+   "date": "2024-03-07",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 386.15,
+   "credit": null,
+   "balance": 357852.71,
+   "page": 1
+  },
+  {
+   "date": "2024-03-05",
+   "description": "Refund order 77812",
+   "debit": null,
+   "credit": 48119.15,
+   "balance": 358238.86,
+   "page": 1
+  },
+  {
+   "date": "2024-03-03",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": 911.42,
+   "credit": null,
+   "balance": 310119.71,
+   "page": 1
+  },
+  {
+   "date": "2024-03-02",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 92956.0,
+   "balance": 311031.13,
+   "page": 1
+  },
+  {
+   "date": "2024-03-01",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": null,
+   "credit": 84772.4,
+   "balance": 218075.13,
+   "page": 1
+  },
+  {
+   "date": "2024-03-01",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 530.25,
+   "balance": 133302.73,
+   "page": 1
+  },
+  {
+   "date": "2024-02-29",
+   "description": "IMPS-409911223344-RENT",
+   "debit": null,
+   "credit": 81369.98,
+   "balance": 132772.48,
+   "page": 1
+  },
+  {
+   "date": "2024-02-27",
+   "description": "Refund order 77812",
+   "debit": 29402.13,
+   "credit": null,
+   "balance": 51402.5,
+   "page": 1
+  },
+  {
+   "date": "2024-02-26",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 71572.65,
+   "balance": 80804.63,
+   "page": 1
+  },
+  {
+   "date": "2024-02-26",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 175.03,
+   "balance": 9231.98,
+   "page": 1
+  },
+  {
+   "date": "2024-02-24",
+   "description": "Refund order 77812",
+   "debit": null,
+   "credit": 647.92,
+   "balance": 9056.95,
+   "page": 1
+  },
+  {
+   "date": "2024-02-24",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 553.8,
+   "credit": null,
+   "balance": 8409.03,
+   "page": 1
+  },
+  {
+   "date": "2024-02-22",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 40818.47,
+   "credit": null,
+   "balance": 8962.83,
+   "page": 1
+  },
+  {
+   "date": "2024-02-21",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 212.71,
+   "credit": null,
+   "balance": 49781.3,
+   "page": 1
+  },
+  {
+   "date": "2024-02-20",
+   "description": "IMPS-409911223344-RENT",
+   "debit": 233.62,
+   "credit": null,
+   "balance": 49994.01,
+   "page": 1
+  },
+  {
+   "date": "2024-02-19",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 921.92,
+   "balance": 50227.63,
+   "page": 1
+  },
+  {
+   "date": "2024-02-18",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": 87046.99,
+   "credit": null,
+   "balance": 49305.71,
+   "page": 1
+  },
+  {
+   "date": "2024-02-18",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": null,
+   "credit": 62622.24,
+   "balance": 136352.7,
+   "page": 1
+  },
+  {
+   "date": "2024-02-16",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 60524.42,
+   "credit": null,
+   "balance": 73730.46,
+   "page": 1
+  },
+  {
+   "date": "2024-02-15",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 258.58,
+   "credit": null,
+   "balance": 134254.88,
+   "page": 1
+  },
+  {
+   "date": "2024-02-13",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 2523.1,
+   "balance": 134513.46,
+   "page": 1
+  },
+  {
+   "date": "2024-02-12",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 93117.97,
+   "balance": 131990.36,
+   "page": 1
+  },
+  {
+   "date": "2024-02-11",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": 75.71,
+   "credit": null,
+   "balance": 38872.39,
+   "page": 1
+  },
+  {
+   "date": "2024-02-11",
+   "description": "Refund order 77812",
+   "debit": 631.12,
+   "credit": null,
+   "balance": 38948.1,
+   "page": 1
+  },
+  {
+   "date": "2024-02-10",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": null,
+   "credit": 5.43,
+   "balance": 39579.22,
+   "page": 1
+  },
+  {
+   "date": "2024-02-08",
+   "description": "Online transfer to savings",
+   "debit": null,
+   "credit": 11928.63,
+   "balance": 39573.79,
+   "page": 1
+  },
+  {
+   "date": "2024-02-08",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 503.29,
+   "balance": 27645.16,
+   "page": 1
+  },
+  {
+   "date": "2024-02-08",
+   "description": "Refund order 77812",
+   "debit": 821.15,
+   "credit": null,
+   "balance": 27141.87,
+   "page": 1
+  },
+  {
+   "date": "2024-02-06",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 49537.35,
+   "credit": null,
+   "balance": 27963.02,
+   "page": 1
+  },
+  {
+   "date": "2024-02-06",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": null,
+   "credit": 174.33,
+   "balance": 77500.37,
+   "page": 1
+  },
+  {
+   "date": "2024-02-06",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 210.19,
+   "credit": null,
+   "balance": 77326.04,
+   "page": 1
+  },
+  {
+   "date": "2024-02-05",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 69476.38,
+   "balance": 77536.23,
+   "page": 1
+  },
+  {
+   "date": "2024-02-03",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 500.06,
+   "credit": null,
+   "balance": 8059.85,
+   "page": 1
+  },
+  {
+   "date": "2024-02-03",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": null,
+   "credit": 851.62,
+   "balance": 8559.91,
+   "page": 1
+  },
+  {
+   "date": "2024-02-03",
+   "description": "Coffee & Co",
+   "debit": 335.81,
+   "credit": null,
+   "balance": 7708.29,
+   "page": 1
+  }
+ ]
+}

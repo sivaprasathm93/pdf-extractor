@@ -1,153 +1,145 @@
 /**
- * Google-style Material Design theme for PDF Extractor
- * Palette: Google Blue (#1a73e8), White, #f8f9fa surface
+ * The look of the app: a cool grey desk, white paper and one blue for actions.
+ * Orange means "check this" and nothing else, so doubt is easy to spot.
  */
 
 import { createTheme } from '@mui/material'
 
-export const getTheme = (mode: 'light' | 'dark') =>
-    createTheme({
-        palette: {
-            mode,
-            ...(mode === 'light'
-                ? {
-                    primary: { main: '#1a73e8', light: '#4a90e2', dark: '#1557b0' },
-                    secondary: { main: '#34a853' },
-                    error: { main: '#ea4335' },
-                    warning: { main: '#fbbc04' },
-                    info: { main: '#1a73e8' },
-                    success: { main: '#34a853' },
-                    background: { default: '#f8f9fa', paper: '#ffffff' },
-                    text: { primary: '#202124', secondary: '#5f6368' },
-                    divider: '#e8eaed',
-                }
-                : {
-                    primary: { main: '#8ab4f8', light: '#aecbfa', dark: '#669df6' },
-                    secondary: { main: '#81c995' },
-                    error: { main: '#f28b82' },
-                    warning: { main: '#fdd663' },
-                    info: { main: '#8ab4f8' },
-                    success: { main: '#81c995' },
-                    background: { default: '#202124', paper: '#292a2d' },
-                    text: { primary: '#e8eaed', secondary: '#9aa0a6' },
-                    divider: '#3c4043',
-                }),
-        },
+/** Colours beyond MUI's own. Use them in sx as 'tone.muted' and so on. */
+interface Tone {
+    /** Text one step quieter than the main text. */
+    soft: string
+    muted: string
+    line: string
+    rowLine: string
+    head: string
+    /** Border of buttons and fields. */
+    control: string
+    /** Behind the pages of the statement. */
+    desk: string
+    selected: string
+    checkTint: string
+    checkLine: string
+}
+
+declare module '@mui/material/styles' {
+    interface Palette { tone: Tone }
+    interface PaletteOptions { tone: Tone }
+}
+
+export const DISPLAY = "'Anek Latin Variable', 'Segoe UI', sans-serif"
+const TEXT = "'IBM Plex Sans Variable', 'Segoe UI', sans-serif"
+
+const LIGHT = {
+    primary: { main: '#1B4F9C', dark: '#123A75', contrastText: '#FFFFFF' },
+    warning: { main: '#9A3D00' },
+    error: { main: '#9A3D00' },
+    success: { main: '#0B6347' },
+    background: { default: '#EEF2F5', paper: '#FFFFFF' },
+    text: { primary: '#16202A', secondary: '#384653' },
+    divider: '#D5DDE4',
+    tone: {
+        soft: '#384653',
+        muted: '#52606D',
+        line: '#D5DDE4',
+        rowLine: '#E1E7EC',
+        head: '#F6F8FA',
+        control: '#7C8B99',
+        desk: '#D9E0E6',
+        selected: '#E4ECF8',
+        checkTint: '#FFF0E0',
+        checkLine: '#E0A56B',
+    },
+}
+
+const DARK: typeof LIGHT = {
+    primary: { main: '#9CC2F5', dark: '#BDD7FA', contrastText: '#0F1A27' },
+    warning: { main: '#FFB580' },
+    error: { main: '#FFB580' },
+    success: { main: '#74D3A8' },
+    background: { default: '#111921', paper: '#1A242E' },
+    text: { primary: '#E9EEF3', secondary: '#C3CED8' },
+    divider: '#30404E',
+    tone: {
+        soft: '#C3CED8',
+        muted: '#A1AFBC',
+        line: '#30404E',
+        rowLine: '#283541',
+        head: '#212D38',
+        control: '#708294',
+        desk: '#0B1117',
+        selected: '#263A54',
+        checkTint: '#3A2A1B',
+        checkLine: '#92623A',
+    },
+}
+
+export const getTheme = (mode: 'light' | 'dark') => {
+    const colours = mode === 'light' ? LIGHT : DARK
+    const heading = { fontFamily: DISPLAY, fontWeight: 600, lineHeight: 1.15 }
+    return createTheme({
+        palette: { mode, ...colours },
+        shape: { borderRadius: 6 },
         typography: {
-            fontFamily: '"Roboto", "Google Sans", "Helvetica Neue", sans-serif',
-            h4: { fontWeight: 500, letterSpacing: '-0.2px' },
-            h5: { fontWeight: 500 },
-            h6: { fontWeight: 500 },
-            subtitle1: { fontWeight: 500, fontSize: '0.95rem' },
-            subtitle2: { fontWeight: 500, fontSize: '0.85rem' },
-            body2: { fontSize: '0.875rem' },
-            button: { textTransform: 'none', fontWeight: 500, letterSpacing: '0.25px' },
+            fontFamily: TEXT,
+            h1: { ...heading, fontSize: '2.25rem' },
+            h2: { ...heading, fontSize: '1.5rem' },
+            body1: { fontSize: '1rem', lineHeight: 1.5 },
+            body2: { fontSize: '0.9375rem', lineHeight: 1.5 },
+            caption: { fontSize: '0.875rem', lineHeight: 1.4 },
+            button: { textTransform: 'none', fontSize: '1rem', fontWeight: 500 },
         },
-        shape: { borderRadius: 8 },
-        shadows: [
-            'none',
-            '0 1px 2px rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15)',
-            '0 1px 2px rgba(60,64,67,0.3), 0 2px 6px 2px rgba(60,64,67,0.15)',
-            '0 4px 8px 3px rgba(60,64,67,0.15), 0 1px 3px rgba(60,64,67,0.3)',
-            '0 6px 10px 4px rgba(60,64,67,0.15), 0 2px 3px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-            '0 8px 12px 6px rgba(60,64,67,0.15), 0 4px 4px rgba(60,64,67,0.3)',
-        ],
         components: {
             MuiButton: {
-                styleOverrides: {
-                    root: {
-                        textTransform: 'none',
-                        fontWeight: 500,
-                        borderRadius: 4,
-                        padding: '8px 24px',
-                        fontSize: '0.875rem',
-                        letterSpacing: '0.25px',
-                        transition: 'box-shadow 0.2s ease, background 0.15s ease',
-                        '&:hover': { boxShadow: '0 1px 3px rgba(60,64,67,0.3)' },
-                    },
-                    containedPrimary: {
-                        backgroundColor: '#1a73e8',
-                        color: '#fff',
-                        boxShadow: 'none',
-                        '&:hover': {
-                            backgroundColor: '#1765cc',
-                            boxShadow: '0 1px 3px rgba(60,64,67,0.3), 0 4px 8px 3px rgba(60,64,67,0.15)',
-                        },
-                    },
-                    outlinedPrimary: {
-                        borderColor: '#dadce0',
-                        color: '#1a73e8',
-                        '&:hover': {
-                            borderColor: '#1a73e8',
-                            backgroundColor: 'rgba(26,115,232,0.04)',
-                        },
-                    },
-                },
                 defaultProps: { disableElevation: true },
-            },
-            MuiPaper: {
                 styleOverrides: {
-                    root: {
-                        borderRadius: 8,
-                        border: mode === 'light' ? '1px solid #e8eaed' : '1px solid #3c4043',
+                    root: { minHeight: 48, padding: '0 20px', lineHeight: 1.3 },
+                    contained: { fontWeight: 600, padding: '0 24px' },
+                    outlined: {
+                        borderColor: colours.tone.control,
+                        color: colours.text.primary,
+                        backgroundColor: colours.background.paper,
+                        '&:hover': { borderColor: colours.text.primary, backgroundColor: colours.tone.head },
                     },
-                    elevation1: {
-                        boxShadow: '0 1px 2px rgba(60,64,67,0.3), 0 1px 3px 1px rgba(60,64,67,0.15)',
+                    // A quiet action reads as a link.
+                    text: {
+                        minHeight: 44,
+                        padding: '0 8px',
+                        fontSize: '0.9375rem',
+                        textDecoration: 'underline',
+                        textUnderlineOffset: 3,
+                        '&:hover': { textDecoration: 'underline', textDecorationThickness: 2, backgroundColor: 'transparent' },
                     },
                 },
             },
-            MuiAppBar: {
+            MuiButtonBase: {
+                defaultProps: { disableRipple: true },
                 styleOverrides: {
-                    root: {
-                        boxShadow: mode === 'light'
-                            ? '0 1px 3px rgba(60,64,67,0.3)'
-                            : '0 1px 3px rgba(0,0,0,0.5)',
-                    },
+                    root: { '&.Mui-focusVisible': { outline: `3px solid ${colours.primary.main}`, outlineOffset: 2 } },
                 },
             },
-            MuiChip: {
-                styleOverrides: {
-                    root: { borderRadius: 4, fontSize: '0.8rem' },
-                },
-            },
-            MuiTextField: {
+            MuiToggleButton: {
                 styleOverrides: {
                     root: {
-                        '& .MuiOutlinedInput-root': {
-                            borderRadius: 4,
-                            '& fieldset': { borderColor: '#dadce0' },
-                            '&:hover fieldset': { borderColor: '#1a73e8' },
-                            '&.Mui-focused fieldset': {
-                                borderColor: '#1a73e8',
-                                borderWidth: '2px',
-                            },
+                        minHeight: 44,
+                        padding: '0 18px',
+                        fontSize: '0.9375rem',
+                        lineHeight: 1.2,
+                        color: colours.text.primary,
+                        borderColor: colours.tone.control,
+                        backgroundColor: colours.background.paper,
+                        '&:hover': { backgroundColor: colours.tone.head },
+                        '&.Mui-selected, &.Mui-selected:hover': {
+                            fontWeight: 600,
+                            color: colours.background.paper,
+                            backgroundColor: colours.text.primary,
                         },
                     },
                 },
             },
-            MuiTableCell: {
-                styleOverrides: {
-                    root: { borderBottom: `1px solid ${mode === 'light' ? '#e8eaed' : '#3c4043'}` },
-                },
-            },
+            MuiIconButton: { styleOverrides: { root: { color: colours.tone.muted, borderRadius: 6 } } },
+            MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
+            MuiTableCell: { styleOverrides: { root: { borderColor: colours.tone.rowLine, padding: '9px 10px' } } },
         },
     })
+}

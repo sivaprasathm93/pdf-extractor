@@ -1,0 +1,373 @@
+{
+ "opening": 84500.75,
+ "rows": [
+  {
+   "date": "2026-01-01",
+   "description": "IMPS-600504205743-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 01/01/2026 Ref 600504205743",
+   "debit": 1188.58,
+   "credit": null,
+   "balance": 83312.17,
+   "page": 1
+  },
+  {
+   "date": "2026-01-01",
+   "description": "UPI-CORNER SHOP-CORNER@OKBANK-TEST BRANCH-600734293676-PAY Value Dt 01/01/2026 Ref 600734293676",
+   "debit": null,
+   "credit": 463.7,
+   "balance": 83775.87,
+   "page": 1
+  },
+  {
+   "date": "2026-01-01",
+   "description": "ACH D- INSURANCE CO-0099123 Value Dt 01/01/2026",
+   "debit": 2440.62,
+   "credit": null,
+   "balance": 81335.25,
+   "page": 1
+  },
+  {
+   "date": "2026-01-01",
+   "description": "POS 435584XXXXXX1234 FUEL STOP MG ROAD BANGALORE Value Dt 01/01/2026 Ref 600158270849",
+   "debit": null,
+   "credit": 7776.33,
+   "balance": 89111.58,
+   "page": 1
+  },
+  {
+   "date": "2026-01-01",
+   "description": "INTEREST PAID TILL 31-DEC-2025 Value Dt 01/01/2026",
+   "debit": 2433.98,
+   "credit": null,
+   "balance": 86677.6,
+   "page": 1
+  },
+  {
+   "date": "2026-01-02",
+   "description": "IMPS-600564862705-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 02/01/2026 Ref 600564862705",
+   "debit": null,
+   "credit": 4336.11,
+   "balance": 91013.71,
+   "page": 1
+  },
+  {
+   "date": "2026-01-04",
+   "description": "UPI-CORNER SHOP-CORNER@OKBANK-TEST BRANCH-600099977598-PAY Value Dt 04/01/2026 Ref 600099977598",
+   "debit": null,
+   "credit": 1248.87,
+   "balance": 92262.58,
+   "page": 1
+  },
+  {
+   "date": "2026-01-05",
+   "description": "ACH D- INSURANCE CO-0099123 Value Dt 05/01/2026",
+   "debit": null,
+   "credit": 2091.39,
+   "balance": 94353.97,
+   "page": 1
+  },
+  {
+   "date": "2026-01-06",
+   "description": "POS 435584XXXXXX1234 FUEL STOP MG ROAD BANGALORE Value Dt 06/01/2026 Ref 600391802722",
+   "debit": 6268.49,
+   "credit": null,
+   "balance": 88085.48,
+   "page": 1
+  },
+  {
+   "date": "2026-01-06",
+   "description": "INTEREST PAID TILL 31-DEC-2025 Value Dt 06/01/2026",
+   "debit": 2284.63,
+   "credit": null,
+   "balance": 85800.85,
+   "page": 1
+  },
+  {
+   "date": "2026-01-08",
+   "description": "IMPS-600587746373-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 08/01/2026 Ref 600587746373",
+   "debit": 639.7,
+   "credit": null,
+   "balance": 85161.15,
+   "page": 1
+  },
+  {
+   "date": "2026-01-08",
+   "description": "UPI-CORNER SHOP-CORNER@OKBANK-TEST BRANCH-600381719635-PAY Value Dt 08/01/2026 Ref 600381719635",
+   "debit": null,
+   "credit": 1422.85,
+   "balance": 86584.0,
+   "page": 1
+  },
+  {
+   "date": "2026-01-09",
+   "description": "ACH D- INSURANCE CO-0099123 Value Dt 09/01/2026",
+   "debit": 912.95,
+   "credit": null,
+   "balance": 85671.05,
+   "page": 1
+  },
+  {
+   "date": "2026-01-10",
+   "description": "POS 435584XXXXXX1234 FUEL STOP MG ROAD BANGALORE Value Dt 10/01/2026 Ref 600699167722",
+   "debit": null,
+   "credit": 8491.65,
+   "balance": 94162.7,
+   "page": 1
+  },
+  {
+   "date": "2026-01-11",
+   "description": "INTEREST PAID TILL 31-DEC-2025 Value Dt 11/01/2026",
+   "debit": null,
+   "credit": 3863.22,
+   "balance": 98025.92,
+   "page": 1
+  },
+  {
+   "date": "2026-01-13",
+   "description": "IMPS-600879203833-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 13/01/2026 Ref 600879203833",
+   "debit": 2308.3,
+   "credit": null,
+   "balance": 95717.62,
+   "page": 1
+  },
+  {
+   "date": "2026-01-14",
+   "description": "UPI-CORNER SHOP-CORNER@OKBANK-TEST BRANCH-600360788039-PAY Value Dt 14/01/2026 Ref 600360788039",
+   "debit": 3086.24,
+   "credit": null,
+   "balance": 92631.38,
+   "page": 1
+  },
+  {
+   "date": "2026-01-15",
+   "description": "ACH D- INSURANCE CO-0099123 Value Dt 15/01/2026",
+   "debit": 6791.8,
+   "credit": null,
+   "balance": 85839.58,
+   "page": 1
+  },
+  {
+   "date": "2026-01-16",
+   "description": "POS 435584XXXXXX1234 FUEL STOP MG ROAD BANGALORE Value Dt 16/01/2026 Ref 600228875066",
+   "debit": 7866.59,
+   "credit": null,
+   "balance": 77972.99,
+   "page": 1
+  },
+  {
+   "date": "2026-01-17",
+   "description": "INTEREST PAID TILL 31-DEC-2025 Value Dt 17/01/2026",
+   "debit": 1858.61,
+   "credit": null,
+   "balance": 76114.38,
+   "page": 2
+  },
+  {
+   "date": "2026-01-19",
+   "description": "IMPS-600900124364-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 19/01/2026 Ref 600900124364",
+   "debit": null,
+   "credit": 7082.8,
+   "balance": 83197.18,
+   "page": 2
+  },
+  {
+   "date": "2026-01-19",
+   "description": "UPI-CORNER SHOP-CORNER@OKBANK-TEST BRANCH-600207007809-PAY Value Dt 19/01/2026 Ref 600207007809",
+   "debit": 311.54,
+   "credit": null,
+   "balance": 82885.64,
+   "page": 2
+  },
+  {
+   "date": "2026-01-21",
+   "description": "ACH D- INSURANCE CO-0099123 Value Dt 21/01/2026",
+   "debit": 7301.45,
+   "credit": null,
+   "balance": 75584.19,
+   "page": 2
+  },
+  {
+   "date": "2026-01-23",
+   "description": "POS 435584XXXXXX1234 FUEL STOP MG ROAD BANGALORE Value Dt 23/01/2026 Ref 600428607962",
+   "debit": 2996.5,
+   "credit": null,
+   "balance": 72587.69,
+   "page": 2
+  },
+  {
+   "date": "2026-01-25",
+   "description": "INTEREST PAID TILL 31-DEC-2025 Value Dt 25/01/2026",
+   "debit": null,
+   "credit": 2074.57,
+   "balance": 74662.26,
+   "page": 2
+  },
+  {
+   "date": "2026-01-25",
+   "description": "IMPS-600859578598-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 25/01/2026 Ref 600859578598",
+   "debit": 3511.52,
+   "credit": null,
+   "balance": 71150.74,
+   "page": 2
+  },
+  {
+   "date": "2026-01-25",
+   "description": "UPI-CORNER SHOP-CORNER@OKBANK-TEST BRANCH-600603098756-PAY Value Dt 25/01/2026 Ref 600603098756",
+   "debit": null,
+   "credit": 7496.82,
+   "balance": 78647.56,
+   "page": 2
+  },
+  {
+   "date": "2026-01-25",
+   "description": "ACH D- INSURANCE CO-0099123 Value Dt 25/01/2026",
+   "debit": null,
+   "credit": 6690.74,
+   "balance": 85338.3,
+   "page": 2
+  },
+  {
+   "date": "2026-01-25",
+   "description": "POS 435584XXXXXX1234 FUEL STOP MG ROAD BANGALORE Value Dt 25/01/2026 Ref 600215936144",
+   "debit": null,
+   "credit": 3524.96,
+   "balance": 88863.26,
+   "page": 2
+  },
+  {
+   "date": "2026-01-25",
+   "description": "INTEREST PAID TILL 31-DEC-2025 Value Dt 25/01/2026",
+   "debit": 617.72,
+   "credit": null,
+   "balance": 88245.54,
+   "page": 2
+  },
+  {
+   "date": "2026-01-27",
+   "description": "IMPS-600298501890-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 27/01/2026 Ref 600298501890",
+   "debit": 3914.9,
+   "credit": null,
+   "balance": 84330.64,
+   "page": 2
+  },
+  {
+   "date": "2026-01-28",
+   "description": "UPI-CORNER SHOP-CORNER@OKBANK-TEST BRANCH-600683141132-PAY Value Dt 28/01/2026 Ref 600683141132",
+   "debit": null,
+   "credit": 6203.78,
+   "balance": 90534.42,
+   "page": 2
+  },
+  {
+   "date": "2026-01-28",
+   "description": "ACH D- INSURANCE CO-0099123 Value Dt 28/01/2026",
+   "debit": 1456.31,
+   "credit": null,
+   "balance": 89078.11,
+   "page": 2
+  },
+  {
+   "date": "2026-01-30",
+   "description": "POS 435584XXXXXX1234 FUEL STOP MG ROAD BANGALORE Value Dt 30/01/2026 Ref 600744017595",
+   "debit": 5228.33,
+   "credit": null,
+   "balance": 83849.78,
+   "page": 2
+  },
+  {
+   "date": "2026-01-30",
+   "description": "INTEREST PAID TILL 31-DEC-2025 Value Dt 30/01/2026",
+   "debit": 5145.44,
+   "credit": null,
+   "balance": 78704.34,
+   "page": 2
+  },
+  {
+   "date": "2026-01-31",
+   "description": "IMPS-600374407929-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 31/01/2026 Ref 600374407929",
+   "debit": null,
+   "credit": 2499.73,
+   "balance": 81204.07,
+   "page": 2
+  },
+  {
+   "date": "2026-02-01",
+   "description": "UPI-CORNER SHOP-CORNER@OKBANK-TEST BRANCH-600625656069-PAY Value Dt 01/02/2026 Ref 600625656069",
+   "debit": 2972.43,
+   "credit": null,
+   "balance": 78231.64,
+   "page": 2
+  },
+  {
+   "date": "2026-02-01",
+   "description": "ACH D- INSURANCE CO-0099123 Value Dt 01/02/2026",
+   "debit": 1319.17,
+   "credit": null,
+   "balance": 76912.47,
+   "page": 2
+  },
+  {
+   "date": "2026-02-03",
+   "description": "POS 435584XXXXXX1234 FUEL STOP MG ROAD BANGALORE Value Dt 03/02/2026 Ref 600053674329",
+   "debit": 6447.74,
+   "credit": null,
+   "balance": 70464.73,
+   "page": 3
+  },
+  {
+   "date": "2026-02-03",
+   "description": "INTEREST PAID TILL 31-DEC-2025 Value Dt 03/02/2026",
+   "debit": 3142.37,
+   "credit": null,
+   "balance": 67322.36,
+   "page": 3
+  },
+  {
+   "date": "2026-02-05",
+   "description": "IMPS-600488392939-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 05/02/2026 Ref 600488392939",
+   "debit": 5866.55,
+   "credit": null,
+   "balance": 61455.81,
+   "page": 3
+  },
+  {
+   "date": "2026-02-07",
+   "description": "UPI-CORNER SHOP-CORNER@OKBANK-TEST BRANCH-600761950973-PAY Value Dt 07/02/2026 Ref 600761950973",
+   "debit": 5288.97,
+   "credit": null,
+   "balance": 56166.84,
+   "page": 3
+  },
+  {
+   "date": "2026-02-09",
+   "description": "ACH D- INSURANCE CO-0099123 Value Dt 09/02/2026",
+   "debit": 7529.31,
+   "credit": null,
+   "balance": 48637.53,
+   "page": 3
+  },
+  {
+   "date": "2026-02-10",
+   "description": "POS 435584XXXXXX1234 FUEL STOP MG ROAD BANGALORE Value Dt 10/02/2026 Ref 600769881898",
+   "debit": 8600.65,
+   "credit": null,
+   "balance": 40036.88,
+   "page": 3
+  },
+  {
+   "date": "2026-02-10",
+   "description": "INTEREST PAID TILL 31-DEC-2025 Value Dt 10/02/2026",
+   "debit": 1304.77,
+   "credit": null,
+   "balance": 38732.11,
+   "page": 3
+  },
+  {
+   "date": "2026-02-11",
+   "description": "IMPS-600799773199-TEST PERSON-HDFC- XXXXXXXX1234-RENT Value Dt 11/02/2026 Ref 600799773199",
+   "debit": 2018.51,
+   "credit": null,
+   "balance": 36713.6,
+   "page": 3
+  }
+ ]
+}

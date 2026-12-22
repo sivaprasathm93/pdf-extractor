@@ -1,0 +1,1125 @@
+{
+ "opening": 250000.0,
+ "rows": [
+  {
+   "date": "2024-04-01",
+   "description": "Coffee & Co XX0000-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 11587.56,
+   "balance": 261587.56,
+   "page": 1
+  },
+  {
+   "date": "2024-04-02",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": null,
+   "credit": 619.98,
+   "balance": 262207.54,
+   "page": 1
+  },
+  {
+   "date": "2024-04-03",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 1353.33,
+   "balance": 263560.87,
+   "page": 1
+  },
+  {
+   "date": "2024-04-03",
+   "description": "UPI/408812345678/Grocery Mart XX0003-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 18150.87,
+   "balance": 281711.74,
+   "page": 1
+  },
+  {
+   "date": "2024-04-05",
+   "description": "Cheque deposit",
+   "debit": 2544.33,
+   "credit": null,
+   "balance": 279167.41,
+   "page": 1
+  },
+  {
+   "date": "2024-04-07",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 39.06,
+   "credit": null,
+   "balance": 279128.35,
+   "page": 1
+  },
+  {
+   "date": "2024-04-09",
+   "description": "Coffee & Co XX0006-BRANCH TRANSFER",
+   "debit": 306.5,
+   "credit": null,
+   "balance": 278821.85,
+   "page": 1
+  },
+  {
+   "date": "2024-04-10",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 4605.37,
+   "credit": null,
+   "balance": 274216.48,
+   "page": 1
+  },
+  {
+   "date": "2024-04-12",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 32189.89,
+   "balance": 306406.37,
+   "page": 1
+  },
+  {
+   "date": "2024-04-14",
+   "description": "TOTAL ENERGIES STATION 12 XX0009-BRANCH TRANSFER",
+   "debit": 85020.24,
+   "credit": null,
+   "balance": 221386.13,
+   "page": 1
+  },
+  {
+   "date": "2024-04-14",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 48674.03,
+   "credit": null,
+   "balance": 172712.1,
+   "page": 1
+  },
+  {
+   "date": "2024-04-15",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 6792.47,
+   "balance": 179504.57,
+   "page": 1
+  },
+  {
+   "date": "2024-04-16",
+   "description": "Refund order 77812 XX0012-BRANCH TRANSFER",
+   "debit": 30025.82,
+   "credit": null,
+   "balance": 149478.75,
+   "page": 1
+  },
+  {
+   "date": "2024-04-18",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 968.59,
+   "credit": null,
+   "balance": 148510.16,
+   "page": 1
+  },
+  {
+   "date": "2024-04-18",
+   "description": "Refund order 77812",
+   "debit": null,
+   "credit": 88398.96,
+   "balance": 236909.12,
+   "page": 1
+  },
+  {
+   "date": "2024-04-18",
+   "description": "Online transfer to savings XX0015-BRANCH TRANSFER",
+   "debit": 8295.95,
+   "credit": null,
+   "balance": 228613.17,
+   "page": 1
+  },
+  {
+   "date": "2024-04-20",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": null,
+   "credit": 758.82,
+   "balance": 229371.99,
+   "page": 1
+  },
+  {
+   "date": "2024-04-20",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": 262.51,
+   "credit": null,
+   "balance": 229109.48,
+   "page": 1
+  },
+  {
+   "date": "2024-04-22",
+   "description": "Online transfer to savings XX0018-BRANCH TRANSFER",
+   "debit": 78029.52,
+   "credit": null,
+   "balance": 151079.96,
+   "page": 1
+  },
+  {
+   "date": "2024-04-24",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 8.48,
+   "credit": null,
+   "balance": 151071.48,
+   "page": 1
+  },
+  {
+   "date": "2024-04-24",
+   "description": "Online transfer to savings",
+   "debit": 10415.92,
+   "credit": null,
+   "balance": 140655.56,
+   "page": 1
+  },
+  {
+   "date": "2024-04-26",
+   "description": "ACH D- INSURANCE CO-0099 XX0021-BRANCH TRANSFER",
+   "debit": 85678.04,
+   "credit": null,
+   "balance": 54977.52,
+   "page": 1
+  },
+  {
+   "date": "2024-04-27",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 1265.87,
+   "credit": null,
+   "balance": 53711.65,
+   "page": 1
+  },
+  {
+   "date": "2024-04-27",
+   "description": "Coffee & Co",
+   "debit": 833.79,
+   "credit": null,
+   "balance": 52877.86,
+   "page": 1
+  },
+  {
+   "date": "2024-04-29",
+   "description": "UPI/408812345678/Grocery Mart XX0024-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 335.61,
+   "balance": 53213.47,
+   "page": 1
+  },
+  {
+   "date": "2024-04-30",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 20.08,
+   "balance": 53233.55,
+   "page": 1
+  },
+  {
+   "date": "2024-05-02",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": null,
+   "credit": 58784.56,
+   "balance": 112018.11,
+   "page": 1
+  },
+  {
+   "date": "2024-05-02",
+   "description": "TOTAL ENERGIES STATION 12 XX0027-BRANCH TRANSFER",
+   "debit": 210.22,
+   "credit": null,
+   "balance": 111807.89,
+   "page": 1
+  },
+  {
+   "date": "2024-05-04",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 77286.27,
+   "credit": null,
+   "balance": 34521.62,
+   "page": 1
+  },
+  {
+   "date": "2024-05-04",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 65853.52,
+   "balance": 100375.14,
+   "page": 1
+  },
+  {
+   "date": "2024-05-04",
+   "description": "INT.PD 01-01 TO 31-03 XX0030-BRANCH TRANSFER",
+   "debit": 19247.18,
+   "credit": null,
+   "balance": 81127.96,
+   "page": 1
+  },
+  {
+   "date": "2024-05-04",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 794.83,
+   "balance": 81922.79,
+   "page": 1
+  },
+  {
+   "date": "2024-05-04",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 27881.72,
+   "credit": null,
+   "balance": 54041.07,
+   "page": 1
+  },
+  {
+   "date": "2024-05-05",
+   "description": "TOTAL ENERGIES STATION 12 XX0033-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 38010.49,
+   "balance": 92051.56,
+   "page": 1
+  },
+  {
+   "date": "2024-05-05",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": null,
+   "credit": 97610.92,
+   "balance": 189662.48,
+   "page": 1
+  },
+  {
+   "date": "2024-05-07",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": null,
+   "credit": 10862.5,
+   "balance": 200524.98,
+   "page": 1
+  },
+  {
+   "date": "2024-05-07",
+   "description": "IMPS-409911223344-RENT XX0036-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 402.58,
+   "balance": 200927.56,
+   "page": 2
+  },
+  {
+   "date": "2024-05-09",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 70822.11,
+   "balance": 271749.67,
+   "page": 2
+  },
+  {
+   "date": "2024-05-09",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": null,
+   "credit": 37505.6,
+   "balance": 309255.27,
+   "page": 2
+  },
+  {
+   "date": "2024-05-11",
+   "description": "ACH D- INSURANCE CO-0099 XX0039-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 817.52,
+   "balance": 310072.79,
+   "page": 2
+  },
+  {
+   "date": "2024-05-11",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 97197.65,
+   "credit": null,
+   "balance": 212875.14,
+   "page": 2
+  },
+  {
+   "date": "2024-05-11",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 66441.29,
+   "credit": null,
+   "balance": 146433.85,
+   "page": 2
+  },
+  {
+   "date": "2024-05-12",
+   "description": "POS 4312XX9921 FUEL STOP XX0042-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 68498.88,
+   "balance": 214932.73,
+   "page": 2
+  },
+  {
+   "date": "2024-05-13",
+   "description": "IMPS-409911223344-RENT",
+   "debit": 23673.25,
+   "credit": null,
+   "balance": 191259.48,
+   "page": 2
+  },
+  {
+   "date": "2024-05-15",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": 64624.85,
+   "credit": null,
+   "balance": 126634.63,
+   "page": 2
+  },
+  {
+   "date": "2024-05-17",
+   "description": "UPI/408812345678/Grocery Mart XX0045-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 701.35,
+   "balance": 127335.98,
+   "page": 2
+  },
+  {
+   "date": "2024-05-17",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": 175.34,
+   "credit": null,
+   "balance": 127160.64,
+   "page": 2
+  },
+  {
+   "date": "2024-05-18",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 56739.52,
+   "balance": 183900.16,
+   "page": 2
+  },
+  {
+   "date": "2024-05-18",
+   "description": "INT.PD 01-01 TO 31-03 XX0048-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 40458.25,
+   "balance": 224358.41,
+   "page": 2
+  },
+  {
+   "date": "2024-05-18",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": null,
+   "credit": 7566.23,
+   "balance": 231924.64,
+   "page": 2
+  },
+  {
+   "date": "2024-05-18",
+   "description": "Coffee & Co",
+   "debit": 164.86,
+   "credit": null,
+   "balance": 231759.78,
+   "page": 2
+  },
+  {
+   "date": "2024-05-19",
+   "description": "IMPS-409911223344-RENT XX0051-BRANCH TRANSFER",
+   "debit": 101.46,
+   "credit": null,
+   "balance": 231658.32,
+   "page": 2
+  },
+  {
+   "date": "2024-05-20",
+   "description": "IMPS-409911223344-RENT",
+   "debit": 388.38,
+   "credit": null,
+   "balance": 231269.94,
+   "page": 2
+  },
+  {
+   "date": "2024-05-20",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 60.96,
+   "credit": null,
+   "balance": 231208.98,
+   "page": 2
+  },
+  {
+   "date": "2024-05-20",
+   "description": "Coffee & Co XX0054-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 543.02,
+   "balance": 231752.0,
+   "page": 2
+  },
+  {
+   "date": "2024-05-22",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 552.83,
+   "credit": null,
+   "balance": 231199.17,
+   "page": 2
+  },
+  {
+   "date": "2024-05-22",
+   "description": "Cheque deposit",
+   "debit": 18252.7,
+   "credit": null,
+   "balance": 212946.47,
+   "page": 2
+  },
+  {
+   "date": "2024-05-24",
+   "description": "ACH D- INSURANCE CO-0099 XX0057-BRANCH TRANSFER",
+   "debit": 93309.76,
+   "credit": null,
+   "balance": 119636.71,
+   "page": 2
+  },
+  {
+   "date": "2024-05-24",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 273.12,
+   "balance": 119909.83,
+   "page": 2
+  },
+  {
+   "date": "2024-05-25",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 54729.24,
+   "balance": 174639.07,
+   "page": 2
+  },
+  {
+   "date": "2024-05-25",
+   "description": "POS 4312XX9921 FUEL STOP XX0060-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 54242.41,
+   "balance": 228881.48,
+   "page": 2
+  },
+  {
+   "date": "2024-05-27",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 79671.73,
+   "balance": 308553.21,
+   "page": 2
+  },
+  {
+   "date": "2024-05-27",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": null,
+   "credit": 403.81,
+   "balance": 308957.02,
+   "page": 2
+  },
+  {
+   "date": "2024-05-28",
+   "description": "TOTAL ENERGIES STATION 12 XX0063-BRANCH TRANSFER",
+   "debit": 118.19,
+   "credit": null,
+   "balance": 308838.83,
+   "page": 2
+  },
+  {
+   "date": "2024-05-29",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 66511.42,
+   "balance": 375350.25,
+   "page": 2
+  },
+  {
+   "date": "2024-05-30",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 759.91,
+   "balance": 376110.16,
+   "page": 2
+  },
+  {
+   "date": "2024-06-01",
+   "description": "Coffee & Co XX0066-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 759.88,
+   "balance": 376870.04,
+   "page": 2
+  },
+  {
+   "date": "2024-06-01",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 13134.54,
+   "credit": null,
+   "balance": 363735.5,
+   "page": 2
+  },
+  {
+   "date": "2024-06-03",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 99.47,
+   "balance": 363834.97,
+   "page": 2
+  },
+  {
+   "date": "2024-06-04",
+   "description": "Coffee & Co XX0069-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 647.52,
+   "balance": 364482.49,
+   "page": 2
+  },
+  {
+   "date": "2024-06-05",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 102.06,
+   "balance": 364584.55,
+   "page": 2
+  },
+  {
+   "date": "2024-06-05",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": 420.14,
+   "credit": null,
+   "balance": 364164.41,
+   "page": 2
+  },
+  {
+   "date": "2024-06-07",
+   "description": "Refund order 77812 XX0072-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 385.68,
+   "balance": 364550.09,
+   "page": 3
+  },
+  {
+   "date": "2024-06-07",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 415.27,
+   "balance": 364965.36,
+   "page": 3
+  },
+  {
+   "date": "2024-06-09",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": null,
+   "credit": 207.95,
+   "balance": 365173.31,
+   "page": 3
+  },
+  {
+   "date": "2024-06-11",
+   "description": "EMI 12/36 LOAN 5521 XX0075-BRANCH TRANSFER",
+   "debit": 73170.78,
+   "credit": null,
+   "balance": 292002.53,
+   "page": 3
+  },
+  {
+   "date": "2024-06-13",
+   "description": "ATM WDL MG ROAD",
+   "debit": 2823.1,
+   "credit": null,
+   "balance": 289179.43,
+   "page": 3
+  },
+  {
+   "date": "2024-06-14",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 5095.06,
+   "credit": null,
+   "balance": 284084.37,
+   "page": 3
+  },
+  {
+   "date": "2024-06-14",
+   "description": "ATM WDL MG ROAD XX0078-BRANCH TRANSFER",
+   "debit": 907.62,
+   "credit": null,
+   "balance": 283176.75,
+   "page": 3
+  },
+  {
+   "date": "2024-06-15",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": null,
+   "credit": 67739.31,
+   "balance": 350916.06,
+   "page": 3
+  },
+  {
+   "date": "2024-06-15",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 638.0,
+   "credit": null,
+   "balance": 350278.06,
+   "page": 3
+  },
+  {
+   "date": "2024-06-17",
+   "description": "TOTAL ENERGIES STATION 12 XX0081-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 575.51,
+   "balance": 350853.57,
+   "page": 3
+  },
+  {
+   "date": "2024-06-18",
+   "description": "Refund order 77812",
+   "debit": 70163.42,
+   "credit": null,
+   "balance": 280690.15,
+   "page": 3
+  },
+  {
+   "date": "2024-06-20",
+   "description": "Coffee & Co",
+   "debit": 361.74,
+   "credit": null,
+   "balance": 280328.41,
+   "page": 3
+  },
+  {
+   "date": "2024-06-22",
+   "description": "Coffee & Co XX0084-BRANCH TRANSFER",
+   "debit": 846.79,
+   "credit": null,
+   "balance": 279481.62,
+   "page": 3
+  },
+  {
+   "date": "2024-06-22",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": 51116.55,
+   "credit": null,
+   "balance": 228365.07,
+   "page": 3
+  },
+  {
+   "date": "2024-06-22",
+   "description": "Online transfer to savings",
+   "debit": 920.18,
+   "credit": null,
+   "balance": 227444.89,
+   "page": 3
+  },
+  {
+   "date": "2024-06-24",
+   "description": "Cheque deposit XX0087-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 749.72,
+   "balance": 228194.61,
+   "page": 3
+  },
+  {
+   "date": "2024-06-24",
+   "description": "Refund order 77812",
+   "debit": 9746.5,
+   "credit": null,
+   "balance": 218448.11,
+   "page": 3
+  },
+  {
+   "date": "2024-06-26",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 457.1,
+   "credit": null,
+   "balance": 217991.01,
+   "page": 3
+  },
+  {
+   "date": "2024-06-28",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY XX0090-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 119.49,
+   "balance": 218110.5,
+   "page": 3
+  },
+  {
+   "date": "2024-06-28",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": 14758.7,
+   "credit": null,
+   "balance": 203351.8,
+   "page": 3
+  },
+  {
+   "date": "2024-06-29",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 568.43,
+   "credit": null,
+   "balance": 202783.37,
+   "page": 3
+  },
+  {
+   "date": "2024-06-29",
+   "description": "Online transfer to savings XX0093-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 816.79,
+   "balance": 203600.16,
+   "page": 3
+  },
+  {
+   "date": "2024-07-01",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 20812.21,
+   "balance": 224412.37,
+   "page": 3
+  },
+  {
+   "date": "2024-07-03",
+   "description": "Online transfer to savings",
+   "debit": 734.18,
+   "credit": null,
+   "balance": 223678.19,
+   "page": 3
+  },
+  {
+   "date": "2024-07-03",
+   "description": "IMPS-409911223344-RENT XX0096-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 41640.99,
+   "balance": 265319.18,
+   "page": 3
+  },
+  {
+   "date": "2024-07-03",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 34629.46,
+   "balance": 299948.64,
+   "page": 3
+  },
+  {
+   "date": "2024-07-04",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 896.91,
+   "credit": null,
+   "balance": 299051.73,
+   "page": 3
+  },
+  {
+   "date": "2024-07-05",
+   "description": "Coffee & Co XX0099-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 36055.19,
+   "balance": 335106.92,
+   "page": 3
+  },
+  {
+   "date": "2024-07-05",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 32.65,
+   "credit": null,
+   "balance": 335074.27,
+   "page": 3
+  },
+  {
+   "date": "2024-07-07",
+   "description": "Online transfer to savings",
+   "debit": 852.16,
+   "credit": null,
+   "balance": 334222.11,
+   "page": 3
+  },
+  {
+   "date": "2024-07-08",
+   "description": "ACH D- INSURANCE CO-0099 XX0102-BRANCH TRANSFER",
+   "debit": 85394.84,
+   "credit": null,
+   "balance": 248827.27,
+   "page": 3
+  },
+  {
+   "date": "2024-07-08",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 75208.03,
+   "balance": 324035.3,
+   "page": 3
+  },
+  {
+   "date": "2024-07-09",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 96867.53,
+   "balance": 420902.83,
+   "page": 3
+  },
+  {
+   "date": "2024-07-10",
+   "description": "TOTAL ENERGIES STATION 12 XX0105-BRANCH TRANSFER",
+   "debit": 268.27,
+   "credit": null,
+   "balance": 420634.56,
+   "page": 3
+  },
+  {
+   "date": "2024-07-12",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 947.71,
+   "credit": null,
+   "balance": 419686.85,
+   "page": 3
+  },
+  {
+   "date": "2024-07-14",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 69612.99,
+   "credit": null,
+   "balance": 350073.86,
+   "page": 3
+  },
+  {
+   "date": "2024-07-16",
+   "description": "UPI/408812345678/Grocery Mart XX0108-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 877.66,
+   "balance": 350951.52,
+   "page": 4
+  },
+  {
+   "date": "2024-07-18",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": 98198.16,
+   "credit": null,
+   "balance": 252753.36,
+   "page": 4
+  },
+  {
+   "date": "2024-07-20",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": 12365.84,
+   "credit": null,
+   "balance": 240387.52,
+   "page": 4
+  },
+  {
+   "date": "2024-07-22",
+   "description": "TOTAL ENERGIES STATION 12 XX0111-BRANCH TRANSFER",
+   "debit": 851.32,
+   "credit": null,
+   "balance": 239536.2,
+   "page": 4
+  },
+  {
+   "date": "2024-07-22",
+   "description": "Coffee & Co",
+   "debit": 67658.81,
+   "credit": null,
+   "balance": 171877.39,
+   "page": 4
+  },
+  {
+   "date": "2024-07-22",
+   "description": "Coffee & Co",
+   "debit": 2699.2,
+   "credit": null,
+   "balance": 169178.19,
+   "page": 4
+  },
+  {
+   "date": "2024-07-24",
+   "description": "EMI 12/36 LOAN 5521 XX0114-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 92309.45,
+   "balance": 261487.64,
+   "page": 4
+  },
+  {
+   "date": "2024-07-25",
+   "description": "IMPS-409911223344-RENT",
+   "debit": 29457.83,
+   "credit": null,
+   "balance": 232029.81,
+   "page": 4
+  },
+  {
+   "date": "2024-07-27",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": null,
+   "credit": 130.27,
+   "balance": 232160.08,
+   "page": 4
+  },
+  {
+   "date": "2024-07-28",
+   "description": "Cheque deposit XX0117-BRANCH TRANSFER",
+   "debit": 26.87,
+   "credit": null,
+   "balance": 232133.21,
+   "page": 4
+  },
+  {
+   "date": "2024-07-30",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": null,
+   "credit": 47270.82,
+   "balance": 279404.03,
+   "page": 4
+  },
+  {
+   "date": "2024-07-30",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": null,
+   "credit": 438.7,
+   "balance": 279842.73,
+   "page": 4
+  },
+  {
+   "date": "2024-08-01",
+   "description": "Refund order 77812 XX0120-BRANCH TRANSFER",
+   "debit": 62775.07,
+   "credit": null,
+   "balance": 217067.66,
+   "page": 4
+  },
+  {
+   "date": "2024-08-01",
+   "description": "Refund order 77812",
+   "debit": null,
+   "credit": 50807.57,
+   "balance": 267875.23,
+   "page": 4
+  },
+  {
+   "date": "2024-08-01",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 95127.67,
+   "balance": 363002.9,
+   "page": 4
+  },
+  {
+   "date": "2024-08-02",
+   "description": "Online transfer to savings XX0123-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 801.06,
+   "balance": 363803.96,
+   "page": 4
+  },
+  {
+   "date": "2024-08-04",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 6122.83,
+   "balance": 369926.79,
+   "page": 4
+  },
+  {
+   "date": "2024-08-04",
+   "description": "ATM WDL MG ROAD",
+   "debit": 353.7,
+   "credit": null,
+   "balance": 369573.09,
+   "page": 4
+  },
+  {
+   "date": "2024-08-06",
+   "description": "IMPS-409911223344-RENT XX0126-BRANCH TRANSFER",
+   "debit": 582.4,
+   "credit": null,
+   "balance": 368990.69,
+   "page": 4
+  },
+  {
+   "date": "2024-08-07",
+   "description": "Refund order 77812",
+   "debit": 691.21,
+   "credit": null,
+   "balance": 368299.48,
+   "page": 4
+  },
+  {
+   "date": "2024-08-08",
+   "description": "Refund order 77812",
+   "debit": null,
+   "credit": 52969.41,
+   "balance": 421268.89,
+   "page": 4
+  },
+  {
+   "date": "2024-08-08",
+   "description": "Cheque deposit XX0129-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 942.72,
+   "balance": 422211.61,
+   "page": 4
+  },
+  {
+   "date": "2024-08-09",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 646.34,
+   "balance": 422857.95,
+   "page": 4
+  },
+  {
+   "date": "2024-08-11",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 31.51,
+   "credit": null,
+   "balance": 422826.44,
+   "page": 4
+  },
+  {
+   "date": "2024-08-13",
+   "description": "IMPS-409911223344-RENT XX0132-BRANCH TRANSFER",
+   "debit": 75203.5,
+   "credit": null,
+   "balance": 347622.94,
+   "page": 4
+  },
+  {
+   "date": "2024-08-13",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": null,
+   "credit": 804.78,
+   "balance": 348427.72,
+   "page": 4
+  },
+  {
+   "date": "2024-08-14",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": 590.58,
+   "credit": null,
+   "balance": 347837.14,
+   "page": 4
+  },
+  {
+   "date": "2024-08-15",
+   "description": "Refund order 77812 XX0135-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 92774.64,
+   "balance": 440611.78,
+   "page": 4
+  },
+  {
+   "date": "2024-08-16",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 433.69,
+   "credit": null,
+   "balance": 440178.09,
+   "page": 4
+  },
+  {
+   "date": "2024-08-16",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 1877.01,
+   "balance": 442055.1,
+   "page": 4
+  },
+  {
+   "date": "2024-08-18",
+   "description": "EMI 12/36 LOAN 5521 XX0138-BRANCH TRANSFER",
+   "debit": null,
+   "credit": 33863.92,
+   "balance": 475919.02,
+   "page": 4
+  },
+  {
+   "date": "2024-08-20",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": null,
+   "credit": 200.58,
+   "balance": 476119.6,
+   "page": 4
+  }
+ ]
+}

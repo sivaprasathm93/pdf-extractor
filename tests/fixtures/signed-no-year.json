@@ -1,0 +1,326 @@
+{
+ "opening": 5123.45,
+ "rows": [
+  {
+   "date": "2023-12-12",
+   "description": "Online transfer to savings",
+   "debit": null,
+   "credit": 777.78,
+   "balance": 5901.23,
+   "page": 1
+  },
+  {
+   "date": "2023-12-13",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": 821.14,
+   "credit": null,
+   "balance": 5080.09,
+   "page": 1
+  },
+  {
+   "date": "2023-12-14",
+   "description": "Refund order 77812",
+   "debit": null,
+   "credit": 340.94,
+   "balance": 5421.03,
+   "page": 1
+  },
+  {
+   "date": "2023-12-15",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 93212.8,
+   "balance": 98633.83,
+   "page": 1
+  },
+  {
+   "date": "2023-12-15",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 26438.01,
+   "credit": null,
+   "balance": 72195.82,
+   "page": 1
+  },
+  {
+   "date": "2023-12-15",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": 8178.8,
+   "credit": null,
+   "balance": 64017.02,
+   "page": 1
+  },
+  {
+   "date": "2023-12-16",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 66029.92,
+   "balance": 130046.94,
+   "page": 1
+  },
+  {
+   "date": "2023-12-17",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": null,
+   "credit": 176.83,
+   "balance": 130223.77,
+   "page": 1
+  },
+  {
+   "date": "2023-12-17",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": 74175.81,
+   "credit": null,
+   "balance": 56047.96,
+   "page": 1
+  },
+  {
+   "date": "2023-12-18",
+   "description": "Online transfer to savings",
+   "debit": null,
+   "credit": 59873.01,
+   "balance": 115920.97,
+   "page": 1
+  },
+  {
+   "date": "2023-12-18",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 5808.41,
+   "credit": null,
+   "balance": 110112.56,
+   "page": 1
+  },
+  {
+   "date": "2023-12-18",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": 916.68,
+   "credit": null,
+   "balance": 109195.88,
+   "page": 1
+  },
+  {
+   "date": "2023-12-19",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 374.49,
+   "credit": null,
+   "balance": 108821.39,
+   "page": 1
+  },
+  {
+   "date": "2023-12-20",
+   "description": "ATM WDL MG ROAD",
+   "debit": 117.02,
+   "credit": null,
+   "balance": 108704.37,
+   "page": 1
+  },
+  {
+   "date": "2023-12-20",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 72662.49,
+   "credit": null,
+   "balance": 36041.88,
+   "page": 1
+  },
+  {
+   "date": "2023-12-20",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 99377.41,
+   "balance": 135419.29,
+   "page": 1
+  },
+  {
+   "date": "2023-12-21",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": null,
+   "credit": 663.46,
+   "balance": 136082.75,
+   "page": 1
+  },
+  {
+   "date": "2023-12-21",
+   "description": "Cheque deposit",
+   "debit": 787.12,
+   "credit": null,
+   "balance": 135295.63,
+   "page": 1
+  },
+  {
+   "date": "2023-12-22",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": 801.15,
+   "credit": null,
+   "balance": 134494.48,
+   "page": 1
+  },
+  {
+   "date": "2023-12-23",
+   "description": "Cheque deposit",
+   "debit": 412.34,
+   "credit": null,
+   "balance": 134082.14,
+   "page": 1
+  },
+  {
+   "date": "2023-12-24",
+   "description": "Online transfer to savings",
+   "debit": 88253.76,
+   "credit": null,
+   "balance": 45828.38,
+   "page": 1
+  },
+  {
+   "date": "2023-12-24",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 86064.98,
+   "balance": 131893.36,
+   "page": 1
+  },
+  {
+   "date": "2023-12-24",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 74391.21,
+   "credit": null,
+   "balance": 57502.15,
+   "page": 1
+  },
+  {
+   "date": "2023-12-25",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": null,
+   "credit": 70660.73,
+   "balance": 128162.88,
+   "page": 1
+  },
+  {
+   "date": "2023-12-26",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": null,
+   "credit": 808.13,
+   "balance": 128971.01,
+   "page": 1
+  },
+  {
+   "date": "2023-12-27",
+   "description": "IMPS-409911223344-RENT",
+   "debit": 60209.45,
+   "credit": null,
+   "balance": 68761.56,
+   "page": 1
+  },
+  {
+   "date": "2023-12-28",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 30.07,
+   "credit": null,
+   "balance": 68731.49,
+   "page": 1
+  },
+  {
+   "date": "2023-12-29",
+   "description": "Online transfer to savings",
+   "debit": null,
+   "credit": 77556.47,
+   "balance": 146287.96,
+   "page": 1
+  },
+  {
+   "date": "2023-12-30",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 233.54,
+   "balance": 146521.5,
+   "page": 1
+  },
+  {
+   "date": "2023-12-31",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 394.74,
+   "credit": null,
+   "balance": 146126.76,
+   "page": 1
+  },
+  {
+   "date": "2023-12-31",
+   "description": "IMPS-409911223344-RENT",
+   "debit": 407.34,
+   "credit": null,
+   "balance": 145719.42,
+   "page": 1
+  },
+  {
+   "date": "2023-12-31",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 32439.55,
+   "credit": null,
+   "balance": 113279.87,
+   "page": 1
+  },
+  {
+   "date": "2023-12-31",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": 55016.92,
+   "credit": null,
+   "balance": 58262.95,
+   "page": 1
+  },
+  {
+   "date": "2024-01-01",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": 14413.1,
+   "credit": null,
+   "balance": 43849.85,
+   "page": 1
+  },
+  {
+   "date": "2024-01-02",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": null,
+   "credit": 355.68,
+   "balance": 44205.53,
+   "page": 1
+  },
+  {
+   "date": "2024-01-03",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": null,
+   "credit": 31800.67,
+   "balance": 76006.2,
+   "page": 1
+  },
+  {
+   "date": "2024-01-03",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 812.77,
+   "credit": null,
+   "balance": 75193.43,
+   "page": 1
+  },
+  {
+   "date": "2024-01-04",
+   "description": "Online transfer to savings",
+   "debit": null,
+   "credit": 59108.6,
+   "balance": 134302.03,
+   "page": 1
+  },
+  {
+   "date": "2024-01-05",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": null,
+   "credit": 47.58,
+   "balance": 134349.61,
+   "page": 1
+  },
+  {
+   "date": "2024-01-06",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": 733.52,
+   "credit": null,
+   "balance": 133616.09,
+   "page": 1
+  }
+ ],
+ "dateOrder": "MDY"
+}

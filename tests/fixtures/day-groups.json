@@ -1,0 +1,389 @@
+{
+ "opening": 2300.0,
+ "rows": [
+  {
+   "date": "2024-05-02",
+   "description": "CR BILLPAY ELECTRICITY BOARD",
+   "debit": null,
+   "credit": 18308.38,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-02",
+   "description": "VIS IMPS-409911223344-RENT LONDON GB",
+   "debit": 119.09,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-02",
+   "description": "CR IMPS-409911223344-RENT",
+   "debit": null,
+   "credit": 88298.44,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-02",
+   "description": "VIS UPI/408812345678/Grocery Mart LONDON GB",
+   "debit": 140.17,
+   "credit": null,
+   "balance": 108647.56,
+   "page": 1
+  },
+  {
+   "date": "2024-05-03",
+   "description": "CR TOTAL ENERGIES STATION 12",
+   "debit": null,
+   "credit": 357.18,
+   "balance": 109004.74,
+   "page": 1
+  },
+  {
+   "date": "2024-05-04",
+   "description": "VIS ATM WDL MG ROAD LONDON GB",
+   "debit": 57606.74,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-04",
+   "description": "VIS EMI 12/36 LOAN 5521",
+   "debit": 621.74,
+   "credit": null,
+   "balance": 50776.26,
+   "page": 1
+  },
+  {
+   "date": "2024-05-05",
+   "description": "VIS INT.PD 01-01 TO 31-03 LONDON GB",
+   "debit": 49979.68,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-05",
+   "description": "CR Cheque deposit",
+   "debit": null,
+   "credit": 72090.27,
+   "balance": 72886.85,
+   "page": 1
+  },
+  {
+   "date": "2024-05-06",
+   "description": "CR Coffee & Co LONDON GB",
+   "debit": null,
+   "credit": 40128.69,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-06",
+   "description": "VIS IMPS-409911223344-RENT",
+   "debit": 8771.54,
+   "credit": null,
+   "balance": 104244.0,
+   "page": 1
+  },
+  {
+   "date": "2024-05-07",
+   "description": "VIS POS 4312XX9921 FUEL STOP LONDON GB",
+   "debit": 919.65,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-07",
+   "description": "CR ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 35002.48,
+   "balance": 138326.83,
+   "page": 1
+  },
+  {
+   "date": "2024-05-08",
+   "description": "VIS POS 4312XX9921 FUEL STOP LONDON GB",
+   "debit": 99778.99,
+   "credit": null,
+   "balance": 38547.84,
+   "page": 1
+  },
+  {
+   "date": "2024-05-09",
+   "description": "CR Online transfer to savings",
+   "debit": null,
+   "credit": 133.35,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-09",
+   "description": "CR UPI/408812345678/Grocery Mart LONDON GB",
+   "debit": null,
+   "credit": 161.09,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-09",
+   "description": "VIS ACH D- INSURANCE CO-0099",
+   "debit": 14859.71,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-09",
+   "description": "CR ATM WDL MG ROAD LONDON GB",
+   "debit": null,
+   "credit": 49485.56,
+   "balance": 73468.13,
+   "page": 1
+  },
+  {
+   "date": "2024-05-10",
+   "description": "VIS BILLPAY ELECTRICITY BOARD",
+   "debit": 14045.34,
+   "credit": null,
+   "balance": 59422.79,
+   "page": 1
+  },
+  {
+   "date": "2024-05-11",
+   "description": "VIS ATM WDL MG ROAD LONDON GB",
+   "debit": 42950.98,
+   "credit": null,
+   "balance": 16471.81,
+   "page": 1
+  },
+  {
+   "date": "2024-05-12",
+   "description": "CR ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 2576.46,
+   "balance": 19048.27,
+   "page": 1
+  },
+  {
+   "date": "2024-05-13",
+   "description": "VIS POS 4312XX9921 FUEL STOP LONDON GB",
+   "debit": 476.42,
+   "credit": null,
+   "balance": 18571.85,
+   "page": 1
+  },
+  {
+   "date": "2024-05-14",
+   "description": "CR Refund order 77812",
+   "debit": null,
+   "credit": 273.52,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-14",
+   "description": "VIS Online transfer to savings LONDON GB",
+   "debit": 781.57,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-14",
+   "description": "VIS IMPS-409911223344-RENT",
+   "debit": 422.3,
+   "credit": null,
+   "balance": 17641.5,
+   "page": 1
+  },
+  {
+   "date": "2024-05-15",
+   "description": "CR POS 4312XX9921 FUEL STOP LONDON GB",
+   "debit": null,
+   "credit": 34598.29,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-15",
+   "description": "CR UPI/408812345678/Grocery Mart",
+   "debit": null,
+   "credit": 69891.02,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-15",
+   "description": "VIS Cheque deposit LONDON GB",
+   "debit": 553.1,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-15",
+   "description": "CR IMPS-409911223344-RENT",
+   "debit": null,
+   "credit": 654.49,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-15",
+   "description": "VIS IMPS-409911223344-RENT LONDON GB",
+   "debit": 690.01,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-15",
+   "description": "VIS Online transfer to savings",
+   "debit": 9602.3,
+   "credit": null,
+   "balance": 111939.89,
+   "page": 1
+  },
+  {
+   "date": "2024-05-16",
+   "description": "CR Cheque deposit LONDON GB",
+   "debit": null,
+   "credit": 7795.31,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-16",
+   "description": "CR BILLPAY ELECTRICITY BOARD",
+   "debit": null,
+   "credit": 28758.83,
+   "balance": 148494.03,
+   "page": 1
+  },
+  {
+   "date": "2024-05-17",
+   "description": "VIS TOTAL ENERGIES STATION 12 LONDON GB",
+   "debit": 551.48,
+   "credit": null,
+   "balance": 147942.55,
+   "page": 1
+  },
+  {
+   "date": "2024-05-18",
+   "description": "CR IMPS-409911223344-RENT",
+   "debit": null,
+   "credit": 66797.19,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-18",
+   "description": "VIS IMPS-409911223344-RENT LONDON GB",
+   "debit": 59.38,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-18",
+   "description": "VIS Cheque deposit",
+   "debit": 78942.96,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-18",
+   "description": "CR IMPS-409911223344-RENT LONDON GB",
+   "debit": null,
+   "credit": 5.29,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-18",
+   "description": "VIS POS 4312XX9921 FUEL STOP",
+   "debit": 519.76,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-18",
+   "description": "VIS BILLPAY ELECTRICITY BOARD LONDON GB",
+   "debit": 56472.7,
+   "credit": null,
+   "balance": null,
+   "page": 1
+  },
+  {
+   "date": "2024-05-18",
+   "description": "VIS EMI 12/36 LOAN 5521",
+   "debit": 104.53,
+   "credit": null,
+   "balance": 78645.7,
+   "page": 2
+  },
+  {
+   "date": "2024-05-19",
+   "description": "CR Coffee & Co LONDON GB",
+   "debit": null,
+   "credit": 798.08,
+   "balance": null,
+   "page": 2
+  },
+  {
+   "date": "2024-05-19",
+   "description": "CR INT.PD 01-01 TO 31-03",
+   "debit": null,
+   "credit": 390.2,
+   "balance": 79833.98,
+   "page": 2
+  },
+  {
+   "date": "2024-05-20",
+   "description": "CR Coffee & Co LONDON GB",
+   "debit": null,
+   "credit": 35452.46,
+   "balance": 115286.44,
+   "page": 2
+  },
+  {
+   "date": "2024-05-21",
+   "description": "CR Online transfer to savings",
+   "debit": null,
+   "credit": 525.36,
+   "balance": 115811.8,
+   "page": 2
+  },
+  {
+   "date": "2024-05-22",
+   "description": "VIS Coffee & Co LONDON GB",
+   "debit": 73805.27,
+   "credit": null,
+   "balance": 42006.53,
+   "page": 2
+  },
+  {
+   "date": "2024-05-23",
+   "description": "VIS BILLPAY ELECTRICITY BOARD",
+   "debit": 33858.62,
+   "credit": null,
+   "balance": 8147.91,
+   "page": 2
+  },
+  {
+   "date": "2024-05-24",
+   "description": "CR ATM WDL MG ROAD LONDON GB",
+   "debit": null,
+   "credit": 155.89,
+   "balance": 8303.8,
+   "page": 2
+  }
+ ]
+}

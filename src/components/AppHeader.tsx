@@ -1,82 +1,88 @@
 /**
- * AppHeader — Google-style top app bar (white, with logo branding).
+ * AppHeader — the name of the app, the open file, and where that file is being read.
  */
 
-import {
-    AppBar,
-    Toolbar,
-    Typography,
-    Chip,
-    IconButton,
-    Tooltip,
-    Box,
-} from '@mui/material'
-import DarkModeIcon from '@mui/icons-material/DarkMode'
-import LightModeIcon from '@mui/icons-material/LightMode'
-import PictureAsPdfIcon from '@mui/icons-material/PictureAsPdf'
+import { Box, Button, ButtonBase, IconButton, Typography } from '@mui/material'
+import DarkModeOutlinedIcon from '@mui/icons-material/DarkModeOutlined'
+import LightModeOutlinedIcon from '@mui/icons-material/LightModeOutlined'
+import { DISPLAY } from '../theme'
 
 interface AppHeaderProps {
     fileName: string | null
+    /** Says where the rows on screen came from. */
+    place: string
     isDark: boolean
-    onClear: () => void
+    onOpenAnother: () => void
+    onLeave: () => void
     onToggleTheme: () => void
 }
 
-export default function AppHeader({ fileName, isDark, onClear, onToggleTheme }: AppHeaderProps) {
+/** A page with ruled lines and a tick. */
+const Mark = () => (
+    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 28 28" fill="none">
+        <rect x="4" y="2" width="20" height="24" rx="2" fill="#1B4F9C" />
+        <path d="M8 9h12M8 14h12M8 20l3 2.5L20 18" stroke="#fff" strokeWidth="2" />
+    </svg>
+)
+
+export default function AppHeader({ fileName, place, isDark, onOpenAnother, onLeave, onToggleTheme }: AppHeaderProps) {
+    const name = (
+        <>
+            <Mark />
+            <Box component="span" sx={{ fontFamily: DISPLAY, fontSize: '1.25rem', fontWeight: 600, whiteSpace: 'nowrap' }}>
+                PDF Extractor
+            </Box>
+        </>
+    )
+    const nameStyle = { display: 'flex', alignItems: 'center', gap: 1.25, minHeight: 44, color: 'text.primary' }
+
     return (
-        <AppBar
-            position="sticky"
-            elevation={0}
-            className={isDark ? 'google-appbar-dark' : 'google-appbar'}
-            sx={{ color: 'text.primary' }}
+        <Box
+            component="header"
+            sx={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: { xs: 1, sm: 3 },
+                minHeight: { xs: 60, sm: 64 },
+                pl: { xs: 2, sm: 4 },
+                pr: { xs: 1, sm: 4 },
+                bgcolor: 'background.paper',
+                borderBottom: '1px solid',
+                borderColor: 'tone.line',
+            }}
         >
-            <Toolbar sx={{ minHeight: '56px !important', px: { xs: 2, sm: 3 } }}>
-                {/* Google-style logo mark */}
-                <Box
-                    sx={{
-                        width: 32,
-                        height: 32,
-                        borderRadius: '50%',
-                        background: 'linear-gradient(135deg, #4285f4 0%, #0f9d58 50%, #fbbc04 80%, #ea4335 100%)',
-                        display: 'flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        mr: 1.5,
-                        flexShrink: 0,
-                    }}
-                >
-                    <PictureAsPdfIcon sx={{ fontSize: 18, color: '#fff' }} />
-                </Box>
+            {fileName ? (
+                <ButtonBase onClick={onLeave} aria-label="PDF Extractor, close this statement" sx={nameStyle}>{name}</ButtonBase>
+            ) : (
+                <Box sx={nameStyle}>{name}</Box>
+            )}
 
-                <Typography
-                    variant="h6"
-                    className="google-brand"
-                    sx={{ flexGrow: 1, color: isDark ? '#e8eaed' : '#202124' }}
-                >
-                    PDF Extractor
-                </Typography>
-
-                {fileName && (
-                    <Chip
-                        label={fileName}
-                        onDelete={onClear}
-                        size="small"
-                        className={isDark ? 'file-chip-dark' : 'file-chip'}
-                        sx={{ mr: 1, maxWidth: 220 }}
-                    />
-                )}
-
-                <Tooltip title={isDark ? 'Switch to Light' : 'Switch to Dark'}>
-                    <IconButton
-                        onClick={onToggleTheme}
-                        size="small"
-                        className="theme-toggle"
-                        sx={{ color: isDark ? '#9aa0a6' : '#5f6368' }}
+            {fileName && (
+                <>
+                    <Typography
+                        noWrap
+                        title={fileName}
+                        sx={{ display: { xs: 'none', sm: 'block' }, minWidth: 0, fontSize: '0.9375rem', fontWeight: 500 }}
                     >
-                        {isDark ? <LightModeIcon fontSize="small" /> : <DarkModeIcon fontSize="small" />}
-                    </IconButton>
-                </Tooltip>
-            </Toolbar>
-        </AppBar>
+                        {fileName}
+                    </Typography>
+                    <Button onClick={onOpenAnother} sx={{ flexShrink: 0, ml: { xs: 'auto', sm: -2 } }}>Open another</Button>
+                </>
+            )}
+
+            <Typography
+                variant="caption"
+                sx={{ display: { xs: 'none', md: 'block' }, ml: 'auto', whiteSpace: 'nowrap', color: 'tone.muted' }}
+            >
+                {place}
+            </Typography>
+            <IconButton
+                onClick={onToggleTheme}
+                aria-label={isDark ? 'Use the light theme' : 'Use the dark theme'}
+                sx={{ width: 44, height: 44, ml: { xs: fileName ? 0 : 'auto', sm: 'auto', md: -1.5 } }}
+            >
+                {isDark ? <LightModeOutlinedIcon fontSize="small" /> : <DarkModeOutlinedIcon fontSize="small" />}
+            </IconButton>
+        </Box>
     )
 }

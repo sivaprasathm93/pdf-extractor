@@ -1,19 +1,79 @@
-/* MUI's icons are inline SVG components, so no icon font is loaded. */
-@import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap');
+/* The fonts come with the app, so opening the page contacts no font service. */
+@import '@fontsource-variable/anek-latin/wght.css';
+@import '@fontsource-variable/ibm-plex-sans/wght.css';
 
 * {
-    margin: 0;
-    padding: 0;
     box-sizing: border-box;
 }
 
 body {
-    font-family: 'Roboto', 'Google Sans', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-    background-color: #f8f9fa;
+    margin: 0;
+    font-family: 'IBM Plex Sans Variable', 'Segoe UI', sans-serif;
 }
 
-#root {
-    min-height: 100vh;
+/* A heading that takes focus when the screen changes is not something to press. */
+[tabindex='-1']:focus {
+    outline: none;
+}
+
+/* ── Progress bar. Each browser needs its own rule: one unknown selector drops the whole rule. ── */
+progress {
+    appearance: none;
+    border: 0 solid;
+    overflow: clip;
+    inline-size: 100%;
+    block-size: 10px;
+    border-radius: 5px;
+    background: var(--track);
+    container-type: inline-size;
+    --slide-time: 1.5s;
+}
+
+progress::-webkit-progress-bar {
+    background: transparent;
+}
+
+progress::-webkit-progress-value {
+    background: var(--fill);
+    border-radius: 5px;
+    transition: inline-size 0.3s;
+    animation: var(--slide, none);
+}
+
+progress::-moz-progress-bar {
+    background: var(--fill);
+    border-radius: 5px;
+    animation: var(--slide, none);
+}
+
+progress:indeterminate {
+    --slide: slide var(--slide-time) infinite linear;
+}
+
+@keyframes slide {
+    from,
+    to {
+        inline-size: 30%;
+        margin-right: auto;
+    }
+    from {
+        translate: -100%;
+    }
+    to {
+        translate: 100cqi;
+    }
+}
+
+/* Slower, not off: without the animation the bar would be empty. */
+@media (prefers-reduced-motion: reduce) {
+    progress {
+        --slide-time: 10s;
+    }
+}
+
+/* On a phone the downloads stay at the bottom, and must not cover what has the focus. */
+@media (max-width: 599px) {
+    html {
+        scroll-padding-block-end: 96px;
+    }
 }

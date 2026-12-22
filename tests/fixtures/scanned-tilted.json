@@ -1,0 +1,197 @@
+{
+ "opening": 40000.0,
+ "rows": [
+  {
+   "date": "2024-03-02",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 89773.41,
+   "balance": 129773.41,
+   "page": 1
+  },
+  {
+   "date": "2024-03-03",
+   "description": "Coffee & Co",
+   "debit": null,
+   "credit": 63873.37,
+   "balance": 193646.78,
+   "page": 1
+  },
+  {
+   "date": "2024-03-04",
+   "description": "ATM WDL MG ROAD",
+   "debit": 906.17,
+   "credit": null,
+   "balance": 192740.61,
+   "page": 1
+  },
+  {
+   "date": "2024-03-05",
+   "description": "UPI/408812345678/Grocery Mart",
+   "debit": 28223.93,
+   "credit": null,
+   "balance": 164516.68,
+   "page": 1
+  },
+  {
+   "date": "2024-03-07",
+   "description": "Coffee & Co",
+   "debit": 13517.41,
+   "credit": null,
+   "balance": 150999.27,
+   "page": 1
+  },
+  {
+   "date": "2024-03-07",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 25.38,
+   "balance": 151024.65,
+   "page": 1
+  },
+  {
+   "date": "2024-03-08",
+   "description": "Online transfer to savings",
+   "debit": 148.49,
+   "credit": null,
+   "balance": 150876.16,
+   "page": 1
+  },
+  {
+   "date": "2024-03-10",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 215.33,
+   "credit": null,
+   "balance": 150660.83,
+   "page": 1
+  },
+  {
+   "date": "2024-03-11",
+   "description": "Cheque deposit",
+   "debit": 71269.72,
+   "credit": null,
+   "balance": 79391.11,
+   "page": 1
+  },
+  {
+   "date": "2024-03-13",
+   "description": "TOTAL ENERGIES STATION 12",
+   "debit": 40.96,
+   "credit": null,
+   "balance": 79350.15,
+   "page": 1
+  },
+  {
+   "date": "2024-03-14",
+   "description": "NEFT CR-ACME PAYROLL LTD-SALARY",
+   "debit": 61922.86,
+   "credit": null,
+   "balance": 17427.29,
+   "page": 1
+  },
+  {
+   "date": "2024-03-15",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 57242.7,
+   "balance": 74669.99,
+   "page": 1
+  },
+  {
+   "date": "2024-03-17",
+   "description": "EMI 12/36 LOAN 5521",
+   "debit": null,
+   "credit": 752.34,
+   "balance": 75422.33,
+   "page": 1
+  },
+  {
+   "date": "2024-03-18",
+   "description": "Cheque deposit",
+   "debit": null,
+   "credit": 43.87,
+   "balance": 75466.2,
+   "page": 1
+  },
+  {
+   "date": "2024-03-18",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": 509.88,
+   "credit": null,
+   "balance": 74956.32,
+   "page": 1
+  },
+  {
+   "date": "2024-03-18",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 103.21,
+   "credit": null,
+   "balance": 74853.11,
+   "page": 1
+  },
+  {
+   "date": "2024-03-19",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 9734.02,
+   "balance": 84587.13,
+   "page": 1
+  },
+  {
+   "date": "2024-03-20",
+   "description": "ATM WDL MG ROAD",
+   "debit": null,
+   "credit": 80903.57,
+   "balance": 165490.7,
+   "page": 1
+  },
+  {
+   "date": "2024-03-21",
+   "description": "Refund order 77812",
+   "debit": null,
+   "credit": 720.39,
+   "balance": 166211.09,
+   "page": 1
+  },
+  {
+   "date": "2024-03-21",
+   "description": "Coffee & Co",
+   "debit": 2119.75,
+   "credit": null,
+   "balance": 164091.34,
+   "page": 1
+  },
+  {
+   "date": "2024-03-22",
+   "description": "POS 4312XX9921 FUEL STOP",
+   "debit": 236.32,
+   "credit": null,
+   "balance": 163855.02,
+   "page": 1
+  },
+  {
+   "date": "2024-03-24",
+   "description": "ACH D- INSURANCE CO-0099",
+   "debit": null,
+   "credit": 153.12,
+   "balance": 164008.14,
+   "page": 1
+  },
+  {
+   "date": "2024-03-26",
+   "description": "INT.PD 01-01 TO 31-03",
+   "debit": 367.26,
+   "credit": null,
+   "balance": 163640.88,
+   "page": 1
+  },
+  {
+   "date": "2024-03-27",
+   "description": "BILLPAY ELECTRICITY BOARD",
+   "debit": 60347.19,
+   "credit": null,
+   "balance": 103293.69,
+   "page": 1
+  }
+ ]
+}

@@ -1,32 +1,47 @@
 # 📄 PDF Extractor
 
-A web application to extract transaction data from bank statement PDFs and export to Excel.
+A web application that turns bank and card statement PDFs into Excel tables, inside your browser.
 
 ## Features
 
-- **📥 Import PDF** — Upload bank statement PDFs (supports password-protected files)
-- **👁️ Preview PDF** — View the uploaded PDF inline before extracting
-- **📊 Extract Data** — Parse transactions into structured table format
-- **📤 Export to Excel** — Download extracted data as `.xlsx` file
+- **🔒 Reads on your device** — The PDF is opened, read, previewed and exported in the browser, not uploaded
+- **📥 One step** — Pick or drop a statement and it is read at once (password-protected files too)
+- **📊 Any layout** — Finds the table by position, so it does not depend on one bank's layout
+- **✅ Balance check** — Every row is checked against the running balance, or a card's printed totals
+- **🔍 One question per doubt** — Shows the sum behind a doubtful row and offers a correction only if it makes the statement add up better
+- **✏️ Corrections** — Click any value to fix it, or say what each column holds. Every change has Undo
+- **🖨️ Scanned statements** — Pages without text are read with OCR, also in the browser
+- **👁️ Statement beside the table** — The printed line of the row you look at is marked
+- **📱 Phones** — Each row becomes an entry of two lines
+- **📤 Export** — Real dates and numbers in `.xlsx`, or `.csv`
 - **🌙 Dark Mode** — Toggle between light and dark themes
 
 ## Supported Banks
 
-There is no per-bank code. The parser reads the table's **header row** and maps
-any column whose heading contains a known keyword (`DATE`, `NARRATION` /
-`DESCRIPTION` / `PARTICULARS`, `DEBIT` / `WITHDRAWAL`, `CREDIT` / `DEPOSIT`,
-`BALANCE`) onto a field — so most statements that use one row per transaction
-work without changes. The only format-specific logic is splitting HDFC's merged
-rows.
+There is no per-bank code. The reader in `src/engine` works from the position of
+every word on the page: it finds the header row by the meaning of its headings,
+works out where the columns run, joins wrapped lines, and then proves the result
+with the balance.
 
-| Bank | Table format | Status |
-|------|-------------|--------|
-| **HDFC Bank** | All transactions merged into one row, newline-separated | ✅ Verified |
-| **Kotak Mahindra** | One row per transaction, `DD Mon, YYYY` dates | ✅ Verified |
-| **SBI** | One row per transaction (`Txn Date`, `Description`, `Ref No./Cheque No.`) | 🔧 Should work; unverified |
-| **ICICI** | One row per transaction (`Transaction Remarks`, `Withdrawal/Deposit Amount`) | 🔧 Should work; unverified |
+| Statement | Read in the browser | Read by the server |
+|-----------|---------------------|--------------------|
+| **HDFC Bank account** | 🧪 Tested on made-up lookalikes | ✅ Verified on a real statement |
+| **Kotak Mahindra account** | 🧪 Tested on made-up lookalikes | ✅ Verified on a real statement |
+| **HDFC credit card** (current and older layout) | 🧪 Tested on made-up lookalikes | ❌ Not supported |
+| **Scanned statements** | 🧪 Tested on made-up scans | ❌ Not supported |
+| **Other banks** | 🔧 Should work if rows have a date and an amount | 🔧 Should work with one row per transaction |
 
-**The HDFC case.** HDFC puts every transaction of a page into a single table
+The table says how far to trust a result: "All 46 rows add up" means that
+each balance follows from the one before it, and "All 44 rows match the printed
+totals" that a card's rows come to what it prints as spent and paid.
+
+### The server reader
+
+`backend/app.py` still holds the original PyMuPDF reader. It is used only when
+someone opens "Columns are wrong?" and presses **Upload PDF** (a PDF without any
+table offers the same button). The app never uploads a statement by itself.
+
+**Its HDFC case.** PyMuPDF sees every HDFC transaction of a page as one table
 row, with `\n` inside each cell. Date and amount cells hold one line per
 transaction, but the narration cell holds two to four — so the narration has to
 be regrouped. `group_narration_lines()` in `app.py` does that by looking for the
@@ -43,21 +58,18 @@ evenly, which is the usual cause of narration text landing on the wrong row.
 
 ```mermaid
 graph TD
-    A[📄 PDF File] --> B[Frontend - React + Vite + Nx]
-    B -->|Upload + Password| C[Backend - Flask API]
-    C --> D[PyMuPDF - find_tables per page]
-    D --> E{Header row found?}
-    E -->|Yes| F{Date cell has newlines?}
-    E -->|No| G[Text-based fallback parser]
-    F -->|Yes - HDFC merged row| H[Split row + group narration lines]
-    F -->|No - one row per txn| I[Standard row parser]
-    H --> J[Deduplicate]
-    I --> J
-    G --> J
-    J --> K[JSON Response]
-    K --> B
-    B --> L[📊 DataTable Display]
-    L -->|Export| M[📤 Excel Download]
+    A[📄 PDF File] --> B[pdf.js worker in the browser]
+    B --> C{Page has text?}
+    C -->|Yes| D[Words with positions]
+    C -->|No| E[Tesseract OCR in the browser] --> D
+    D --> F[src/engine: header, columns, rows]
+    F --> G[Balance check]
+    G --> H[📊 Editable table]
+    G -->|Doubt| Q[One question, with a tested correction]
+    Q --> G
+    H -->|Export| I[📤 .xlsx or .csv made in the browser]
+    H -.->|Only if the user presses the upload button| J[Flask reader, PyMuPDF]
+    J -.-> G
 ```
 
 ## Application Flow
@@ -65,33 +77,21 @@ graph TD
 ```mermaid
 sequenceDiagram
     participant U as User
-    participant FE as Frontend (React)
+    participant FE as Browser (React + engine)
     participant BE as Backend (Flask)
-    participant PDF as PyMuPDF
 
-    U->>FE: Import PDF
-    FE->>FE: Show file info
-
-    U->>FE: Click "Extract Data"
-    FE->>BE: POST /api/upload (file + password)
-    BE->>PDF: Open & parse PDF
-    PDF->>BE: Raw tables + text
-
+    U->>FE: Choose or drop a PDF
+    FE->>BE: POST /api/track (event name only)
     alt Password Protected
-        BE->>FE: { password_required: true }
-        FE->>U: Show password dialog
-        U->>FE: Enter password
-        FE->>BE: POST /api/upload (file + password)
+        FE->>U: Ask for the password
+        U->>FE: Enter password (stays in the browser)
     end
-
-    BE->>BE: Map header keywords to columns
-    BE->>BE: Parse transactions
-    BE->>FE: { success: true, data: [...] }
-    FE->>U: Display DataTable
-
-    U->>FE: Click "Export to Excel"
-    FE->>BE: POST /api/export
-    BE->>FE: .xlsx file blob
+    FE->>FE: Read the pages, build the table, check balances
+    FE->>U: Table, and one question for each doubt
+    U->>FE: Accept, keep or correct
+    FE->>FE: Check the balances again
+    U->>FE: Click "Download Excel"
+    FE->>FE: Write the .xlsx
     FE->>U: Download file
 ```
 
@@ -106,19 +106,35 @@ pdf-extractor/
 │   └── requirements.txt    # Python dependencies
 ├── src/
 │   ├── components/
-│   │   ├── AppHeader.tsx    # Top bar with title & dark mode toggle
-│   │   ├── AppFooter.tsx    # Credits, stack logos & usage counters
-│   │   ├── ActionBar.tsx    # Import, Preview, Extract, Export buttons
-│   │   ├── PdfPreview.tsx   # Inline PDF viewer
-│   │   ├── TransactionTable.tsx # Paginated data table
-│   │   ├── EmptyState.tsx   # "No PDF loaded" placeholder
-│   │   └── PasswordDialog.tsx   # Password popup for protected PDFs
-│   ├── App.tsx             # State, API calls & layout
-│   ├── App.css             # The few styles the theme can't express
+│   │   ├── AppHeader.tsx    # Name, open file & dark mode toggle
+│   │   ├── AppFooter.tsx    # Usage counters
+│   │   ├── StartScreen.tsx  # Choose or drop a PDF
+│   │   ├── LockedScreen.tsx # Asks for the password
+│   │   ├── ReadingScreen.tsx # Progress, with Stop
+│   │   ├── MessageCard.tsx  # The card these three screens share
+│   │   ├── ResultHead.tsx   # How far to trust the table, and the sum behind it
+│   │   ├── Downloads.tsx    # Excel and CSV buttons
+│   │   ├── StatementPane.tsx # The pages, with the line in question marked
+│   │   ├── StatementLine.tsx # That one line, cut out for small screens
+│   │   ├── CheckCard.tsx    # One doubt: the sum and the suggested answer
+│   │   ├── Notice.tsx       # One sentence above the table
+│   │   ├── ChangeNotice.tsx # What the last change did, with Undo
+│   │   ├── TransactionTable.tsx # Editable table, or a list of entries when narrow
+│   │   ├── EditableCell.tsx # A value that can be corrected in place
+│   │   ├── ColumnsScreen.tsx # What each printed column holds
+│   │   └── OtherWays.tsx    # Read as pictures, layout report, server reader
+│   ├── engine/             # Reads tables from positioned words (no browser or React code)
+│   ├── read/               # pdf.js and Tesseract, both started from this site's own files
+│   ├── export/             # .xlsx and .csv writers
+│   ├── statement.ts        # Statement state: interpret, correct, check, summarise
+│   ├── checks.ts           # Turns a doubt into a question with a tested correction
+│   ├── App.tsx             # State, reading, export & layout
 │   ├── theme.ts            # MUI theme configuration (light/dark)
 │   ├── types.ts            # Shared TypeScript interfaces
 │   ├── main.tsx            # React entry point
-│   └── index.css           # Global reset & font
+│   └── index.css           # Fonts, reset & progress bar
+├── tests/                  # Engine tests, browser test and made-up statements
+├── scripts/copy-assets.mjs # Copies pdf.js and OCR files into public/vendor
 ├── index.html              # HTML entry point
 ├── package.json            # Dependencies, npm scripts & Nx targets
 ├── tsconfig.json           # TypeScript configuration
@@ -134,7 +150,7 @@ pdf-extractor/
 
 ### Prerequisites
 
-- **Node.js** (v18+) — [Download](https://nodejs.org/)
+- **Node.js** (v22.13+) — [Download](https://nodejs.org/)
 - **Python 3.12** — [Download](https://www.python.org/downloads/)
 
 ### Installation
@@ -151,7 +167,8 @@ pdf-extractor/
 
 ### Running
 
-You need **two terminals** — the frontend and backend run as separate processes.
+The frontend works alone. The backend adds the footer counters and the server
+reader, and runs as a separate process in a second terminal.
 Every task is available both as an npm script and an Nx target:
 
 | Task | npm | Nx |
@@ -162,6 +179,9 @@ Every task is available both as an npm script and an Nx target:
 | Preview production build | `npm run preview` | `npx nx preview` |
 | TypeScript type check | `npm run typecheck` | `npx nx typecheck` |
 | Backend API tests | `npm test` | `npx nx test` |
+| Engine tests | `npm run test:engine` | `npx nx test:engine` |
+| Browser test (needs Edge or Chrome, and a build) | `npm run test:browser` | `npx nx test:browser` |
+| Redraw the test statements | `npm run fixtures` | |
 
 ```bash
 # Terminal 1 — backend
@@ -178,8 +198,15 @@ Open **http://localhost:5173** in your browser. The frontend calls
 
 ```bash
 npm test            # backend API smoke tests (24 checks, no pytest required)
+npm run test:engine # reads the made-up statements and 600 random table layouts, and
+                    # damages one figure at a time to see if the right correction is offered
+npm run build && npm run test:browser # clicks through the built app in Edge or Chrome
 npm run typecheck   # frontend type safety
 ```
+
+`tests/make_fixtures.py` draws every statement in `tests/fixtures`; none is a real
+one, and real statements must never be added. It needs PyMuPDF and Pillow. To try layouts nobody has tuned for:
+`FIRST_SEED=1000 npm run test:engine`.
 
 `backend/test_api.py` builds a password-protected PDF in memory and exercises the
 real endpoints through Flask's test client — password handling, preview isolation,
@@ -223,13 +250,24 @@ else carries `{"error": "…"}` with a 4xx/5xx status.
 | Build System | Nx |
 | Frontend | React 19, TypeScript, Vite, Material UI |
 | Backend | Python 3.12, Flask |
-| PDF Parsing | PyMuPDF (fitz) |
-| Excel Export | openpyxl |
+| PDF Parsing | pdf.js and Tesseract.js in the browser; PyMuPDF (fitz) on the server |
+| Excel Export | Own writer with fflate in the browser; openpyxl on the server |
 | HTTP Client | Axios |
 
 ## Security & Privacy
 
 Bank statements are sensitive, so the data handling rules are deliberately strict:
+
+- **Statements stay on the device.** Reading, OCR, preview and export run in the
+  browser. pdf.js, the OCR engine and its language model are served from this site.
+- **The browser enforces it.** The built page carries a Content-Security-Policy
+  (`vite.config.ts`) that lets it connect only to itself and the API in
+  `VITE_API_URL`. The workers that hold the statement are under the same policy.
+- **What does go out:** the counters send an event name such as `extract_click`,
+  and the API logs the visitor's IP address with it. Nothing else: the fonts come
+  with the app.
+- **Uploading is a separate, labelled button.** The points below on uploads,
+  previews and decryption apply only to files sent with it, or by other API clients.
 
 - **Uploads are isolated per request.** Each upload gets a random 32-character
   hex id and is stored as `<id>.pdf` in a process-local temp directory. Two users
@@ -292,6 +330,15 @@ installs it from the repo root (see `buildCommand` in `render.yaml`).
 
 ## Adding Support for a New Bank
 
+**In the browser reader**, start with "Columns are wrong?" in the app. If
+reassigning a column fixes the table, add the bank's wording to `HEADINGS` in
+`src/engine/headers.ts`. If not, press **Save report**: it writes the
+position of every word with names and numbers hidden. Draw a made-up statement with
+that layout in `tests/make_fixtures.py`, add it to `tests/statements.test.ts`, and
+fix the engine until it passes.
+
+**In the server reader:**
+
 1. **Inspect the PDF structure first.** Start the backend with
    `ENABLE_DEBUG_ENDPOINT=1` and `POST /api/debug` with the file — the response
    is the raw table rows and text lines PyMuPDF sees, which tells you whether the
@@ -311,13 +358,13 @@ installs it from the repo root (see `buildCommand` in `render.yaml`).
 
 | Symptom | Cause / Fix |
 |---------|-------------|
-| "Server error. Is the backend running?" | Backend isn't up, or `VITE_API_URL` points somewhere else. Start it with `npm run backend` and check `http://localhost:5000/health`. |
+| "the server did not answer" after pressing the upload button | Backend isn't up, or `VITE_API_URL` points somewhere else. Start it with `npm run backend` and check `http://localhost:5000/health`. |
 | CORS errors in the browser console | `ALLOWED_ORIGINS` doesn't include your frontend's origin. Unset it for local dev. |
-| Extraction returns 0 transactions | The bank's layout isn't recognized. Run the backend with `ENABLE_DEBUG_ENDPOINT=1` and `POST /api/debug` with the PDF to see what PyMuPDF actually extracted, then see "Adding Support for a New Bank". |
+| Extraction finds no rows | Press **Read as pictures**, or **Set the columns** if a table was found. |
+| The **server reader** returns 0 transactions | The bank's layout isn't recognized. Run the backend with `ENABLE_DEBUG_ENDPOINT=1` and `POST /api/debug` with the PDF to see what PyMuPDF actually extracted, then see "Adding Support for a New Bank". |
 | `POST /api/debug` returns 404 | It's disabled by design. Set `ENABLE_DEBUG_ENDPOINT=1` and restart the backend. |
-| Transaction details look merged or shifted | Narration grouping fell back to even distribution — the bank's end-of-narration marker isn't handled in `group_narration_lines()`. |
-| Preview is blank for a protected PDF | The password authenticated but the decrypted copy wasn't written. Check the backend log; `npm test` covers this path. |
-| Preview 404s after a while | Expected — uploads expire after 30 minutes. Re-upload. |
+| Details look merged or shifted in the server reader | Narration grouping fell back to even distribution — the bank's end-of-narration marker isn't handled in `group_narration_lines()`. |
+| The build cannot connect to a new API address | The security policy is written at build time. Set `VITE_API_URL` before building. |
 | `tsc` reports missing React types | Run `npm install` — `@types/react` and `@types/react-dom` are dev dependencies. |
 | "File is too large. The limit is 50 MB." | Uploads are capped by `MAX_UPLOAD_MB` in `app.py`. |
 | Footer counters reset to zero | The analytics DB is a local file and the host wiped it (normal on Render's free tier after a deploy). |
